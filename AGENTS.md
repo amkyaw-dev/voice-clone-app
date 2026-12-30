@@ -56,3 +56,12 @@ flutter test && flutter analyze
 flutter build apk --release --split-per-abi
 ```
 Avoid `ndk { abiFilters }` in app gradle: it conflicts with `--split-per-abi`.
+
+## Release
+- Bump `version:` in `pubspec.yaml`, then build `flutter build apk --release
+  --split-per-abi` (outputs in `build/app/outputs/flutter-apk/`). The release
+  build type signs with the debug keystore (see `android/app/build.gradle.kts`).
+- Publish: `git tag v<ver> && git push origin v<ver>`, then POST
+  `/repos/amkyaw-dev/voice-clone-app/releases` and upload the 3 per-ABI APKs to
+  `uploads.github.com/.../releases/<id>/assets?name=<file>`. Older releases are
+  kept; never delete a previous release.
