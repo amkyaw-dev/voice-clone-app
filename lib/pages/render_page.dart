@@ -25,35 +25,12 @@ class _RenderPageState extends State<RenderPage> {
   }
 
   Future<void> _editHtml() async {
-    final TextEditingController controller =
-        TextEditingController(text: widget.state.htmlCode);
-    final bool? ok = await showDialog<bool>(
+    final String? html = await showDialog<String>(
       context: context,
-      builder: (BuildContext context) => AlertDialog(
-        title: const Text('HTML'),
-        content: SizedBox(
-          width: 320,
-          child: TextField(
-            controller: controller,
-            maxLines: 10,
-            style: const TextStyle(fontSize: 12),
-            decoration: const InputDecoration(border: OutlineInputBorder()),
-          ),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+      builder: (BuildContext context) =>
+          _HtmlEditorDialog(initial: widget.state.htmlCode),
     );
-    if (ok == true) widget.state.setHtml(controller.text);
-    controller.dispose();
+    if (html != null) widget.state.setHtml(html);
   }
 
   Future<void> _openPreview() async {
@@ -600,6 +577,55 @@ class _SlidePreview extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+
+/// HTML editor dialog. It owns its [TextEditingController] so the field can
+/// still rebuild during the dialog's exit animation.
+class _HtmlEditorDialog extends StatefulWidget {
+  const _HtmlEditorDialog({required this.initial});
+
+  final String initial;
+
+  @override
+  State<_HtmlEditorDialog> createState() => _HtmlEditorDialogState();
+}
+
+class _HtmlEditorDialogState extends State<_HtmlEditorDialog> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('HTML'),
+      content: SizedBox(
+        width: 320,
+        child: TextField(
+          controller: _controller,
+          maxLines: 10,
+          style: const TextStyle(fontSize: 12),
+          decoration: const InputDecoration(border: OutlineInputBorder()),
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, _controller.text),
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myanmar_voice_studio/services/model_specs.dart';
+import 'package:myanmar_voice_studio/state.dart';
 
 void main() {
   test('nara packs keep the onnx/<voice> folder as their model dir', () {
@@ -21,5 +22,14 @@ void main() {
           isTrue,
           reason: voice);
     }
+  });
+
+  test('models list names the Myanmar TTS voices', () {
+    final List<String> titles =
+        kModelPacks.map((ModelPack p) => p.title).toList();
+    expect(titles, contains('Myanmar TTS · Pa Pa'));
+    expect(titles, contains('Myanmar TTS · Oo Chit'));
+    expect(titles, contains('Myanmar TTS · Pan Pan'));
+    expect(titles, contains('OpenVoice · Tone Converter'));
   });
 }

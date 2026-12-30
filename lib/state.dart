@@ -66,37 +66,23 @@ const List<TtsModel> kTtsModels = [
       ['Pa Pa', 'Oo Chit', 'Pan Pan']),
 ];
 
-final List<ModelPack> kModelPacks = [
-  ModelPack(
-      id: 'nara_shoon',
-      engineId: 'Nara Mini v1',
-      title: 'Nara Mini v1 · Shoon',
-      subtitle: 'Myanmar + English (ONNX) · Pa Pa / Shoon',
-      sizeLabel: '190 MB'),
-  ModelPack(
-      id: 'nara_thazin',
-      engineId: 'Nara Mini v1',
-      title: 'Nara Mini v1 · Thazin',
-      subtitle: 'Myanmar + English (ONNX) · Oo Chit / Thazin',
-      sizeLabel: '190 MB'),
-  ModelPack(
-      id: 'nara_ko_banyar',
-      engineId: 'Nara Mini v1',
-      title: 'Nara Mini v1 · Ko Banyar',
-      subtitle: 'Myanmar + English (ONNX) · Pan Pan / Ko Banyar',
-      sizeLabel: '190 MB'),
-  ModelPack(
-      id: 'nara_htet_myat',
-      engineId: 'Nara Mini v1',
-      title: 'Nara Mini v1 · Htet Myat',
-      subtitle: 'Myanmar + English (ONNX) · Htet Myat',
-      sizeLabel: '190 MB'),
-  ModelPack(
-      id: 'openvoice',
-      engineId: 'Voice Clone',
-      title: 'OpenVoice · Tone Converter',
-      subtitle: 'ONNX converter for voice cloning on-device',
-      sizeLabel: '125 MB'),
+ModelPack _pack(String id, String engine, String size) {
+  final (String, String) label = kModelPackLabels[id]!;
+  return ModelPack(
+    id: id,
+    engineId: engine,
+    title: label.$1,
+    subtitle: label.$2,
+    sizeLabel: size,
+  );
+}
+
+final List<ModelPack> kModelPacks = <ModelPack>[
+  _pack('nara_shoon', 'Nara Mini v1', '190 MB'),
+  _pack('nara_thazin', 'Nara Mini v1', '190 MB'),
+  _pack('nara_ko_banyar', 'Nara Mini v1', '190 MB'),
+  _pack('nara_htet_myat', 'Nara Mini v1', '190 MB'),
+  _pack('openvoice', 'Voice Clone', '125 MB'),
 ];
 
 /// App-wide state: navigation, onboarding and the live studio inputs.

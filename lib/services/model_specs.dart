@@ -51,6 +51,33 @@ const Map<String, String> kVoicePackIds = <String, String>{
   'Htet Myat': 'nara_htet_myat',
 };
 
+/// Models-screen labels: pack id -> (title, subtitle). The Myanmar TTS voices
+/// (Pa Pa / Oo Chit / Pan Pan) are served by the Nara Mini v1 packs, so both
+/// names are shown — users look for "Myanmar TTS" in the download list.
+const Map<String, (String, String)> kModelPackLabels =
+    <String, (String, String)>{
+  'nara_shoon': (
+    'Myanmar TTS · Pa Pa',
+    'Nara Mini v1 · Shoon — Myanmar + English (ONNX)'
+  ),
+  'nara_thazin': (
+    'Myanmar TTS · Oo Chit',
+    'Nara Mini v1 · Thazin — Myanmar + English (ONNX)'
+  ),
+  'nara_ko_banyar': (
+    'Myanmar TTS · Pan Pan',
+    'Nara Mini v1 · Ko Banyar — Myanmar + English (ONNX)'
+  ),
+  'nara_htet_myat': (
+    'Nara Mini v1 · Htet Myat',
+    'Myanmar + English voice (ONNX)'
+  ),
+  'openvoice': (
+    'OpenVoice · Tone Converter',
+    'ONNX converter for voice cloning on-device'
+  ),
+};
+
 const Map<String, ModelPackSpec> kModelPackSpecs = <String, ModelPackSpec>{
   'nara_shoon': ModelPackSpec(
     id: 'nara_shoon',

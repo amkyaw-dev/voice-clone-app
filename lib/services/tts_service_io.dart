@@ -69,17 +69,10 @@ Future<String?> _installedNaraDir(String voice) async {
 
 String _missingModelMessage(String voice) {
   final String? packId = kVoicePackIds[voice];
-  String model = 'Nara Mini v1';
-  if (packId != null) {
-    final String pretty = packId
-        .replaceFirst('nara_', '')
-        .split('_')
-        .map((String w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1))
-        .join(' ');
-    model = 'Nara Mini v1 · $pretty';
-  }
-  return '$voice (Myanmar TTS) ကို "$model" နဲ့ ဖတ်ပါမယ်။ '
-      '"$model" မထည့်ရသေးပါ — Models မှာ Download လုပ်ပြီးမှ အသံထုတ်ပါ။';
+  final String label = (packId == null ? null : kModelPackLabels[packId]?.$1) ??
+      'Nara Mini v1';
+  return '"$voice" အတွက် model မထည့်ရသေးပါ — '
+      'Models မှာ "$label" ကို Download လုပ်ပြီးမှ အသံထုတ်ပါ။';
 }
 
 Future<TtsResult> synthesizeSpeech({

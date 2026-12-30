@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../state.dart';
@@ -50,7 +51,11 @@ class _ModelsPageState extends State<ModelsPage> {
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
                 children: [
                   Text(
-                    widget.state.t('models.note'),
+                    kIsWeb
+                        ? 'Weights run on ONNX Runtime, which needs the Android app — '
+                            'the web demo cannot download or run them. '
+                            'ဒီ website မှာ Model မရ Download နိုင်ပါ — Android APK မှာ သုံးပါ။'
+                        : widget.state.t('models.note'),
                     style: TextStyle(fontSize: 12, color: C.muted, height: 1.6),
                   ),
                   const SizedBox(height: 14),
@@ -143,8 +148,9 @@ class _PackCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: FilledButton(
-                    onPressed:
-                        pack.installed ? null : () => state.downloadPack(pack),
+                    onPressed: pack.installed || kIsWeb
+                        ? null
+                        : () => state.downloadPack(pack),
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       textStyle: const TextStyle(
@@ -153,7 +159,9 @@ class _PackCard extends StatelessWidget {
                     child: Text(
                       pack.installed
                           ? '${state.t('models.installed')} · ${pack.sizeLabel}'
-                          : state.t('models.download'),
+                          : kIsWeb
+                              ? 'Android APK မှာ Download လုပ်ပါ'
+                              : state.t('models.download'),
                     ),
                   ),
                 ),
