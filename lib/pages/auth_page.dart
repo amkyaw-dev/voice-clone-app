@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/auth_service.dart';
+import '../services/dlp_service.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets/ant_background.dart';
@@ -90,7 +91,10 @@ class _AuthPageState extends State<AuthPage>
       setState(() => _result = result);
       _thanks.forward(from: 0);
     } catch (error) {
-      if (mounted) setState(() => _error = '$error');
+      if (mounted) {
+        setState(() => _error =
+            error is DlpException ? error.message : workerErrorMessage(error));
+      }
     } finally {
       if (mounted) setState(() => _checking = false);
     }

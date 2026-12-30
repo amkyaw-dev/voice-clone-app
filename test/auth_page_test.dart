@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myanmar_voice_studio/pages/auth_page.dart';
 import 'package:myanmar_voice_studio/services/auth_service.dart';
+import 'package:myanmar_voice_studio/services/dlp_service.dart';
 import 'package:myanmar_voice_studio/state.dart';
 import 'package:myanmar_voice_studio/theme.dart';
 
@@ -36,6 +37,18 @@ void main() {
     expect(AuthService.isPostLink('vt.tiktok.com/ZStkr6v3h/'), isTrue);
     expect(AuthService.isPostLink('hello'), isFalse);
     expect(AuthService.isPostLink('7312345678901234567'), isTrue);
+  });
+
+  test('transport failures become a readable retry message', () {
+    expect(
+      workerErrorMessage('ClientException with SocketException: Software '
+          'caused connection abort (OS Error: Software caused connection '
+          'abort, errno = 103)'),
+      contains('အင်တာနက်'),
+    );
+    expect(workerErrorMessage('TimeoutException after 0:00:45'),
+        contains('အင်တာနက်'));
+    expect(workerErrorMessage('something odd'), contains('ဆာဗာ'));
   });
 
   testWidgets('auth page verifies the post then shows Thank You and Login',

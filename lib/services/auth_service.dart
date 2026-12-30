@@ -52,10 +52,10 @@ class AuthService {
 
   static Future<AuthConfig> loadConfig() async {
     try {
-      final http.Response res = await http
-          .get(Uri.parse(
-              '${DlpService.base}/api/auth/config?key=${DlpService.key}'))
-          .timeout(const Duration(seconds: 20));
+      final http.Response res = await workerGet(
+        Uri.parse('${DlpService.base}/api/auth/config?key=${DlpService.key}'),
+        timeout: const Duration(seconds: 20),
+      );
       final Map<String, dynamic> body =
           (jsonDecode(res.body) as Map).cast<String, dynamic>();
       if (body['ok'] == true) {
@@ -100,7 +100,7 @@ class AuthService {
       '&post=${Uri.encodeQueryComponent(postInput.trim())}',
     );
     final http.Response res =
-        await http.get(uri).timeout(const Duration(seconds: 60));
+        await workerGet(uri, timeout: const Duration(seconds: 45));
     Map<String, dynamic> body;
     try {
       body = (jsonDecode(res.body) as Map).cast<String, dynamic>();

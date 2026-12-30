@@ -55,6 +55,48 @@ class DlpException implements Exception {
   String toString() => message;
 }
 
+/// GET with retries: phones switching networks drop the socket with
+/// "Software caused connection abort" before any reply comes back.
+Future<http.Response> workerGet(
+  Uri uri, {
+  Duration timeout = const Duration(seconds: 30),
+}) async {
+  Object? lastError;
+  for (int attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await http.get(uri, headers: const <String, String>{
+        'Cache-Control': 'no-cache'
+      }).timeout(timeout);
+    } catch (error) {
+      lastError = error;
+      if (attempt < 2) {
+        await Future<void>.delayed(Duration(milliseconds: 600 * (attempt + 1)));
+      }
+    }
+  }
+  throw DlpException(workerErrorMessage(lastError));
+}
+
+/// Turns a transport failure into something a phone user can act on.
+String workerErrorMessage(Object? error) {
+  final String raw = '$error'.toLowerCase();
+  const List<String> network = <String>[
+    'socketexception',
+    'clientexception',
+    'connection',
+    'timeout',
+    'failed host lookup',
+    'network',
+    'handshake',
+  ];
+  for (final String needle in network) {
+    if (raw.contains(needle)) {
+      return 'အင်တာနက် ချိတ်ဆက်မှု မတည်ငြိမ်ပါ — ထပ်ကြိုးစားပေးပါ။';
+    }
+  }
+  return 'ဆာဗာနှင့် ချိတ်ဆက်၍ မရပါ — ထပ်ကြိုးစားပေးပါ။';
+}
+
 /// Client for the Cloudflare worker that backs the Telegram download bot
 /// (`worker/dlp/worker.js`, deployed at [base]).
 class DlpService {
@@ -71,9 +113,8 @@ class DlpService {
       '$base/api/download?url=${Uri.encodeComponent(link)}&key=$key';
 
   static Future<List<DlpJob>> inbox() async {
-    final http.Response res = await http
-        .get(Uri.parse('$base/api/inbox?key=$key'))
-        .timeout(const Duration(seconds: 25));
+    final http.Response res =
+        await workerGet(Uri.parse('$base/api/inbox?key=$key'));
     if (res.statusCode != 200) {
       throw DlpException('Bot service ${res.statusCode}');
     }
