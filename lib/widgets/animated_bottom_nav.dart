@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
-import 'ant_mark.dart';
 
 /// Figma-style animated bottom bar: the selected slot lifts out of the bar as
 /// a floating ant badge while the bar's notch slides along with it.
@@ -70,10 +69,12 @@ class _AnimatedBottomNavState extends State<AnimatedBottomNav>
               animation: _controller,
               builder: (BuildContext context, Widget? _) {
                 final double raw = _controller.value;
-                final double notchX =
-                    width * (_lerp(Curves.easeOutCubic.transform(raw)) + 0.5) / count;
-                final double badgeX =
-                    width * (_lerp(Curves.easeOutBack.transform(raw)) + 0.5) / count;
+                final double notchX = width *
+                    (_lerp(Curves.easeOutCubic.transform(raw)) + 0.5) /
+                    count;
+                final double badgeX = width *
+                    (_lerp(Curves.easeOutBack.transform(raw)) + 0.5) /
+                    count;
                 final double pop = 1 + 0.10 * math.sin(math.pi * raw);
 
                 return Stack(
@@ -127,7 +128,7 @@ class _AnimatedBottomNavState extends State<AnimatedBottomNav>
                       height: _badgeRadius * 2,
                       child: Transform.scale(
                         scale: pop,
-                        child: const _AntBadge(),
+                        child: const _NavBadge(),
                       ),
                     ),
                   ],
@@ -141,8 +142,9 @@ class _AnimatedBottomNavState extends State<AnimatedBottomNav>
   }
 }
 
-class _AntBadge extends StatelessWidget {
-  const _AntBadge();
+/// Floating badge that lifts out of the bar and slides between tabs.
+class _NavBadge extends StatelessWidget {
+  const _NavBadge();
 
   @override
   Widget build(BuildContext context) {
@@ -150,7 +152,6 @@ class _AntBadge extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: const Color(0xFF101114),
         border: Border.all(color: accent, width: 2.5),
         boxShadow: <BoxShadow>[
           BoxShadow(
@@ -166,33 +167,14 @@ class _AntBadge extends StatelessWidget {
         ],
       ),
       child: ClipOval(
-        child: Padding(
-          padding: const EdgeInsets.all(5),
-          child: CustomPaint(
-            painter: _AntBadgePainter(color: Colors.white),
-          ),
+        child: Image.asset(
+          'assets/ant_badge.png',
+          fit: BoxFit.cover,
+          filterQuality: FilterQuality.medium,
         ),
       ),
     );
   }
-}
-
-class _AntBadgePainter extends CustomPainter {
-  const _AntBadgePainter({required this.color});
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.translate(size.width / 2, size.height / 2 + size.height * 0.02);
-    canvas.scale(size.width / 150 * 0.82);
-    paintAntMark(canvas, color);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _AntBadgePainter oldDelegate) =>
-      oldDelegate.color != color;
 }
 
 class _NavBarPainter extends CustomPainter {
@@ -221,7 +203,8 @@ class _NavBarPainter extends CustomPainter {
       ..moveTo(x - halfWidth, -26)
       ..lineTo(x - halfWidth, 0)
       ..cubicTo(x - halfWidth * 0.50, 0, x - halfWidth * 0.56, depth, x, depth)
-      ..cubicTo(x + halfWidth * 0.56, depth, x + halfWidth * 0.50, 0, x + halfWidth, 0)
+      ..cubicTo(x + halfWidth * 0.56, depth, x + halfWidth * 0.50, 0,
+          x + halfWidth, 0)
       ..lineTo(x + halfWidth, -26)
       ..close();
 
