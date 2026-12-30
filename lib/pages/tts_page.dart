@@ -46,7 +46,7 @@ class _TtsPageState extends State<TtsPage> {
             radius: 24,
             child: Row(
               children: [
-                const Icon(Icons.graphic_eq_rounded, color: C.text, size: 22),
+                Icon(Icons.graphic_eq_rounded, color: C.text, size: 22),
                 const SizedBox(width: 10),
                 Expanded(
                   child: DropdownButtonHideUnderline(
@@ -54,8 +54,8 @@ class _TtsPageState extends State<TtsPage> {
                       value: state.ttsModel,
                       isExpanded: true,
                       dropdownColor: C.cardHigh,
-                      icon: const Icon(Icons.keyboard_arrow_down_rounded, color: C.muted),
-                      style: const TextStyle(color: C.text, fontSize: 15, fontWeight: FontWeight.w600),
+                      icon: Icon(Icons.keyboard_arrow_down_rounded, color: C.muted),
+                      style: TextStyle(color: C.text, fontSize: 15, fontWeight: FontWeight.w600),
                       items: [
                         for (final TtsModel m in kTtsModels)
                           DropdownMenuItem<String>(
@@ -65,10 +65,10 @@ class _TtsPageState extends State<TtsPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(m.name,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                         fontSize: 15, fontWeight: FontWeight.w600, color: C.text)),
                                 Text(m.tagline,
-                                    style: const TextStyle(fontSize: 11, color: C.muted)),
+                                    style: TextStyle(fontSize: 11, color: C.muted)),
                               ],
                             ),
                           ),
@@ -143,7 +143,7 @@ class _TtsPageState extends State<TtsPage> {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.cancel_rounded, color: C.muted, size: 20),
+                      icon: Icon(Icons.cancel_rounded, color: C.muted, size: 20),
                       onPressed: () {
                         _controller.clear();
                         state.setTtsText('');
@@ -156,7 +156,7 @@ class _TtsPageState extends State<TtsPage> {
                   child: Padding(
                     padding: const EdgeInsets.only(right: 10),
                     child: Text('${state.ttsText.characters.length} / 1000',
-                        style: const TextStyle(fontSize: 12, color: C.muted)),
+                        style: TextStyle(fontSize: 12, color: C.muted)),
                   ),
                 ),
               ],
@@ -175,7 +175,7 @@ class _TtsPageState extends State<TtsPage> {
                   label: Text(state.t('tts.upload')),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: C.text,
-                    side: const BorderSide(color: C.stroke),
+                    side: BorderSide(color: C.stroke),
                     backgroundColor: C.card,
                     shape: const StadiumBorder(),
                     padding: const EdgeInsets.symmetric(vertical: 14),
@@ -183,7 +183,7 @@ class _TtsPageState extends State<TtsPage> {
                 ),
               ),
               const SizedBox(width: 10),
-              const Text('.srt · .vtt · .txt',
+              Text('.srt · .vtt · .txt',
                   style: TextStyle(fontSize: 12, color: C.muted)),
             ],
           ),
@@ -211,7 +211,7 @@ class _TtsPageState extends State<TtsPage> {
                         style: const TextStyle(fontSize: 13)),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 16, color: C.muted),
+                    icon: Icon(Icons.close_rounded, size: 16, color: C.muted),
                     onPressed: () {
                       _controller.clear();
                       state.clearUpload();
@@ -265,7 +265,7 @@ class _TtsPageState extends State<TtsPage> {
               radius: 20,
               child: Row(
                 children: [
-                  const Icon(Icons.check_circle_rounded, color: C.ocean, size: 18),
+                  Icon(Icons.check_circle_rounded, color: C.ocean, size: 18),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(state.generatedPath!,

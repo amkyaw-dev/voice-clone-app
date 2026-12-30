@@ -1,0 +1,24 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Persistent app preferences: onboarding, permission gate, language and
+/// night mode so the user never repeats setup on every launch.
+class StudioPrefs {
+  StudioPrefs(this._prefs);
+
+  final SharedPreferences _prefs;
+
+  static Future<StudioPrefs> load() async =>
+      StudioPrefs(await SharedPreferences.getInstance());
+
+  bool get onboarded => _prefs.getBool('onboarded') ?? false;
+  set onboarded(bool v) => _prefs.setBool('onboarded', v);
+
+  bool get permissionsDone => _prefs.getBool('permissionsDone') ?? false;
+  set permissionsDone(bool v) => _prefs.setBool('permissionsDone', v);
+
+  String get lang => _prefs.getString('lang') ?? 'en';
+  set lang(String v) => _prefs.setString('lang', v);
+
+  bool get grayMode => _prefs.getBool('grayMode') ?? false;
+  set grayMode(bool v) => _prefs.setBool('grayMode', v);
+}

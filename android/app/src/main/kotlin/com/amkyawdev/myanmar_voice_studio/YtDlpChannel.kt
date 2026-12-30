@@ -102,6 +102,19 @@ class YtDlpChannel(
         "unknown"
     }
 
+    private val mediaExtensions = setOf(
+        "mp4", "mkv", "webm", "mov", "m4a", "mp3", "aac", "opus", "wav", "flac",
+    )
+
+    private fun newestMediaFile(dir: File, startedAt: Long): File? =
+        dir.listFiles()
+            ?.filter { file ->
+                file.isFile &&
+                    file.extension.lowercase() in mediaExtensions &&
+                    file.lastModified() >= startedAt - 2000
+            }
+            ?.maxByOrNull { it.lastModified() }
+
     private fun download(
         url: String,
         outputDir: String,
@@ -118,6 +131,9 @@ class YtDlpChannel(
 
         val request = YoutubeDLRequest(url).apply {
             addOption("--no-playlist")
+            // Line oriented output so the engine can parse "[download] xx.x% ... ETA"
+            addOption("--newline")
+            addOption("--force-overwrites")
             addOption("-f", format)
             if (audioFormat != null) {
                 addOption("-x")
@@ -128,9 +144,6 @@ class YtDlpChannel(
             addOption("-o", "$outputDir/%(title).70s.%(ext)s")
             if (subtitleOnly) {
                 addOption("--skip-download")
-            } else {
-                addOption("--no-simulate")
-                addOption("--print", "after_move:filepath")
             }
             if (subtitles || subtitleOnly) {
                 addOption("--write-subs")
@@ -140,20 +153,26 @@ class YtDlpChannel(
             }
         }
 
+        // The engine reports progress as 0..100 and ETA in seconds.
         val response = YoutubeDL.getInstance().execute(request, taskId) { progress, eta, _ ->
             mainHandler.post {
                 channel.invokeMethod(
                     "progress",
-                    mapOf("taskId" to taskId, "progress" to progress, "eta" to eta),
+                    mapOf(
+                        "taskId" to taskId,
+                        "progress" to (progress / 100f),
+                        "eta" to eta,
+                    ),
                 )
             }
         }
 
-        val path = response.out.lines()
-            .map { it.trim() }
-            .lastOrNull { it.startsWith("/") && File(it).exists() }
+        val media = newestMediaFile(dir, startedAt)
+        val path = media?.absolutePath
+            ?: response.out.lines()
+                .map { it.trim() }
+                .lastOrNull { it.startsWith("/") && File(it).exists() }
 
-        val media = path?.let { File(it) }
         val base = media?.nameWithoutExtension
         val subs = dir.listFiles()
             ?.filter { file ->

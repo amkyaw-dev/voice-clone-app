@@ -1,6 +1,6 @@
 {
-    "name": "myanmar_voice_studio",
-    "short_name": "myanmar_voice_studio",
+    "name": "ANT Studio App",
+    "short_name": "ANT Studio App",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

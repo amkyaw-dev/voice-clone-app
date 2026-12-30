@@ -1,7 +1,7 @@
 /// Two-language string table (English / မြန်မာ).
 const Map<String, Map<String, String>> kStrings = {
   'en': {
-    'app.name': 'Amkyaw AI Studio',
+    'app.name': 'ANT Studio App',
     'onboarding.sub':
         'Myanmar speech synthesis, voice cloning and video tools in one place.',
     'onboarding.start': 'Get Started',
@@ -56,8 +56,16 @@ const Map<String, Map<String, String>> kStrings = {
     'settings.permissions': 'Permissions',
     'settings.notifications': 'Notification permission',
     'settings.storage': 'Storage permission',
+    'settings.microphone': 'Microphone permission',
     'settings.granted': 'Granted',
     'settings.denied': 'Not granted',
+    'models.title': 'Model Weights',
+    'models.note':
+        'Weights are downloaded from HuggingFace into app storage so TTS and Voice Clone run offline.',
+    'models.download': 'Download',
+    'models.cancel': 'Cancel',
+    'models.installed': 'Installed',
+    'models.delete': 'Delete',
     'settings.documents': 'Documents',
     'settings.nara': 'Nara Mini v1',
     'settings.myanmarTts': 'Myanmar TTS',
@@ -71,7 +79,7 @@ const Map<String, Map<String, String>> kStrings = {
     'settings.tiktok': 'TikTok',
   },
   'my': {
-    'app.name': 'Amkyaw AI Studio',
+    'app.name': 'ANT Studio App',
     'onboarding.sub':
         'မြန်မာစကားဖြင့် အသံထုတ်ခြင်း၊ Voice Clone နှင့် Video ကိရိယာများ တစ်နေရာတည်း။',
     'onboarding.start': 'စတင်မည်',
@@ -126,8 +134,16 @@ const Map<String, Map<String, String>> kStrings = {
     'settings.permissions': 'Permissions',
     'settings.notifications': 'Notification permission',
     'settings.storage': 'Storage permission',
+    'settings.microphone': 'Microphone permission',
     'settings.granted': 'ခွင့်ပြုပြီး',
     'settings.denied': 'ခွင့်မပြုရသေး',
+    'models.title': 'Model Weights',
+    'models.note':
+        'Model weight များကို HuggingFace မှ App storage ထဲ ဒေါင်းလုဒ်လုပ်ပြီး offline အသုံးပြုနိုင်သည်။',
+    'models.download': 'ဒေါင်းလုဒ်',
+    'models.cancel': 'ပယ်ဖျက်',
+    'models.installed': 'သွင်းပြီး',
+    'models.delete': 'ဖျက်',
     'settings.documents': 'Documents',
     'settings.nara': 'Nara Mini v1',
     'settings.myanmarTts': 'Myanmar TTS',

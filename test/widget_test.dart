@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:myanmar_voice_studio/main.dart';
 import 'package:myanmar_voice_studio/pages/permission_gate_page.dart';
 import 'package:myanmar_voice_studio/state.dart';
+import 'package:myanmar_voice_studio/theme.dart';
 
 void main() {
   testWidgets('app starts on the Get Started screen', (tester) async {
@@ -37,6 +38,7 @@ void main() {
 
     state.notificationsGranted = true;
     state.storageGranted = true;
+    state.microphoneGranted = true;
     state.finishPermissions();
     expect(state.permissionsDone, isTrue);
   });
@@ -54,5 +56,37 @@ void main() {
       find.ancestor(of: find.text('Continue'), matching: find.byType(FilledButton)),
     );
     expect(continueButton.onPressed, isNull);
+  });
+
+  testWidgets('Black / Gray switch repaints the running app', (tester) async {
+    final StudioState state = StudioState()
+      ..onboarded = true
+      ..permissionsDone = true
+      ..settingsAsRoot = true;
+
+    await tester.pumpWidget(StudioApp(state: state));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    bool paints(Color color) => tester
+        .widgetList<ColoredBox>(find.byType(ColoredBox))
+        .any((ColoredBox box) => box.color == color);
+
+    expect(C.isDay, isFalse);
+    expect(find.text('Night Mode'), findsOneWidget);
+
+    await tester.tap(find.text('Gray'));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(state.grayMode, isTrue);
+    expect(C.isDay, isTrue);
+    expect(paints(const Color(0xFFF2F2F7)), isTrue,
+        reason: 'day background should be painted after tapping Gray');
+
+    await tester.tap(find.text('Black'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(state.grayMode, isFalse);
+    expect(C.isDay, isFalse);
+    expect(paints(const Color(0xFF000000)), isTrue,
+        reason: 'night background should return after tapping Black');
   });
 }

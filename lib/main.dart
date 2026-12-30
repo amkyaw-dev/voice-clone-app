@@ -8,21 +8,37 @@ import 'pages/onboarding_page.dart';
 import 'pages/permission_gate_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/tts_page.dart';
+import 'services/prefs.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets/ant_background.dart';
 
-void main() => runApp(const StudioApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final StudioPrefs prefs = await StudioPrefs.load();
+  runApp(StudioApp(prefs: prefs));
+}
 
 class StudioApp extends StatefulWidget {
-  const StudioApp({super.key});
+  const StudioApp({super.key, this.prefs, this.state});
+
+  /// Loaded in `main()`; `null` in widget tests.
+  final StudioPrefs? prefs;
+
+  /// Injected by widget tests; `null` in the real app.
+  final StudioState? state;
 
   @override
   State<StudioApp> createState() => _StudioAppState();
 }
 
 class _StudioAppState extends State<StudioApp> {
-  final StudioState _state = StudioState();
+  late final StudioState _state =
+      widget.state ?? StudioState(prefs: widget.prefs);
+
+  /// Mirrors [StudioState.grayMode] so only the theme (MaterialApp) rebuilds
+  /// when Black / Gray is switched; the pages repaint from the same frame.
+  final ValueNotifier<bool> _gray = ValueNotifier<bool>(false);
   late final PageController _pages;
   int _shownTab = 0;
 
@@ -46,16 +62,22 @@ class _StudioAppState extends State<StudioApp> {
       _state.permissionsDone = true;
       _state.notificationsGranted = true;
       _state.storageGranted = true;
+      _state.microphoneGranted = true;
       _state.onboarded = true;
       _state.tab = tab;
       _shownTab = tab;
       _state.settingsAsRoot = screen == 'settings';
     }
     _pages = PageController(initialPage: _shownTab);
+    _gray.value = _state.grayMode;
     _state.addListener(_onStateChanged);
+    if (screen != 'onboarding' && _state.permissionsDone) {
+      _state.restorePermissions();
+    }
   }
 
   void _onStateChanged() {
+    if (_gray.value != _state.grayMode) _gray.value = _state.grayMode;
     if (_state.tab == _shownTab) return;
     _shownTab = _state.tab;
     if (_pages.hasClients) {
@@ -71,16 +93,19 @@ class _StudioAppState extends State<StudioApp> {
   void dispose() {
     _state.removeListener(_onStateChanged);
     _pages.dispose();
+    _gray.dispose();
     _state.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Amkyaw AI Studio',
+    return ValueListenableBuilder<bool>(
+      valueListenable: _gray,
+      builder: (BuildContext context, bool gray, Widget? _) => MaterialApp(
+      title: 'ANT Studio App',
       debugShowCheckedModeBanner: false,
-      theme: studioTheme(gray: _state.grayMode),
+      theme: studioTheme(gray: gray),
       home: AnimatedBuilder(
         animation: _state,
         builder: (context, _) {
@@ -119,6 +144,7 @@ class _StudioAppState extends State<StudioApp> {
             ),
           );
         },
+      ),
       ),
     );
   }

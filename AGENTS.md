@@ -1,4 +1,4 @@
-# AGENTS.md — Amkyaw AI Studio (myanmar_voice_studio)
+# AGENTS.md — ANT Studio App (myanmar_voice_studio)
 
 ## Stack
 - Flutter 3.50.4 (Dart 3.14), Android minSdk 24, compileSdk 37, JDK 21.
@@ -10,11 +10,26 @@
   `android/app/src/main/kotlin/com/amkyawdev/myanmar_voice_studio/YtDlpChannel.kt`
   using `io.github.junkfood02.youtubedl-android:library:0.18.1` (+ ffmpeg).
   Subtitles: `--write-subs --write-auto-subs --convert-subs srt`.
+  Engine reports progress 0..100 (divide by 100 before sending to Dart); the
+  output file is found by newest media file in the output dir (do not pass
+  `--print`, it implies `--quiet` and kills progress lines).
 - `lib/services/ffmpeg_service*.dart` — FFmpegKit (`ffmpeg_kit_flutter_new`),
   used for audio conversion and duration probing.
 - `lib/services/media_picker.dart` — `file_picker`; every upload goes through it.
 - `lib/services/subtitles.dart` — SRT/VTT helpers (pure Dart, unit tested).
 - `lib/state.dart` — `StudioState` ChangeNotifier holds all screen state.
+- `lib/services/prefs.dart` — `StudioPrefs` (SharedPreferences): onboarded,
+  permissionsDone, lang, grayMode. Persisted so the permission gate only appears
+  on first launch; `StudioState.restorePermissions()` re-checks OS grants.
+- `lib/services/model_specs.dart` + `model_store*.dart` — HuggingFace weight
+  packs (`kModelPackSpecs`), resumable download to `models/<packId>/`.
+  UI: `lib/pages/models_page.dart` (Settings → Documents → Model Weights).
+- `lib/theme.dart` — `C` palette getters switch on `C.apply(grayMode)`; widgets
+  that read `C.*` must NOT be `const` (day/night repaint relies on rebuilds).
+- Voice Clone recording: `record` package, `state.toggleReferenceRecording()`.
+- Get Started background: `assets/intro_motion.html` in a `WebViewWidget`
+  (`webview_flutter`) on Android/iOS, wave fallback on desktop
+  (`lib/pages/onboarding_body_io.dart`); web build uses an iframe.
 - Flow: Get Started -> PermissionGate -> Home (`lib/main.dart`).
   Deep links: `?screen=downloader|tts|clone|more|settings`.
 - Web build is a demo only (downloader/FFmpeg stubs); Android is the target.

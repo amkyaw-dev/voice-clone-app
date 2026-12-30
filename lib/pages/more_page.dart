@@ -39,7 +39,7 @@ class MorePage extends StatelessWidget {
         _Row(
           icon: Icons.info_outline_rounded,
           title: state.t('more.about'),
-          onTap: () => _open(context, 'About', 'Amkyaw AI Studio\nMyanmar voice studio — TTS, voice cloning and video tools.'),
+          onTap: () => _open(context, 'About', 'ANT Studio App\nMyanmar voice studio — TTS, voice cloning and video tools.'),
         ),
       ],
     );
@@ -60,7 +60,7 @@ class MorePage extends StatelessWidget {
               ),
               Padding(
                 padding: const EdgeInsets.all(20),
-                child: Text(body, style: const TextStyle(color: C.muted, height: 1.6)),
+                child: Text(body, style: TextStyle(color: C.muted, height: 1.6)),
               ),
             ],
           ),
@@ -91,7 +91,7 @@ class _Row extends StatelessWidget {
             Expanded(
               child: Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
             ),
-            const Icon(Icons.chevron_right_rounded, color: C.muted),
+            Icon(Icons.chevron_right_rounded, color: C.muted),
           ],
         ),
       ),

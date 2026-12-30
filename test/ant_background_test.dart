@@ -5,7 +5,7 @@ import 'package:myanmar_voice_studio/widgets/ant_background.dart';
 void main() {
   testWidgets('ant background animates without errors', (tester) async {
     await tester.pumpWidget(
-      const Directionality(
+      Directionality(
         textDirection: TextDirection.ltr,
         child: SizedBox(width: 430, height: 800, child: AntBackground()),
       ),

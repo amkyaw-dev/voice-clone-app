@@ -1,22 +1,34 @@
 import 'package:flutter/material.dart';
 
-/// Amkyaw AI Studio palette — Black, Gray and Ocean Blue only.
+/// ANT Studio App palette — Black (night), Gray (day) and Ocean Blue.
+///
+/// The palette is read through getters so the Night Mode switch repaints every
+/// screen instantly; call [C.apply] before building the widget tree.
 abstract final class C {
-  static const Color bg = Color(0xFF000000);
-  static const Color card = Color(0xFF151515);
-  static const Color cardHigh = Color(0xFF1C1C1E);
-  static const Color stroke = Color(0xFF2A2A2A);
-  static const Color text = Color(0xFFFFFFFF);
-  static const Color muted = Color(0xFF8E8E93);
+  static bool _day = false;
+
+  static void apply(bool grayMode) => _day = grayMode;
+
+  static bool get isDay => _day;
+
+  static Color get bg => _day ? const Color(0xFFF2F2F7) : const Color(0xFF000000);
+  static Color get card => _day ? const Color(0xFFFFFFFF) : const Color(0xFF151515);
+  static Color get cardHigh => _day ? const Color(0xFFE5E5EA) : const Color(0xFF1C1C1E);
+  static Color get stroke => _day ? const Color(0xFFD1D1D6) : const Color(0xFF2A2A2A);
+  static Color get text => _day ? const Color(0xFF0B0B0F) : const Color(0xFFFFFFFF);
+  static Color get muted => _day ? const Color(0xFF6C6C70) : const Color(0xFF8E8E93);
   static const Color ocean = Color(0xFF0A84FF);
   static const Color oceanDeep = Color(0xFF087FAF);
+  static Color get onText => _day ? const Color(0xFFFFFFFF) : const Color(0xFF000000);
 }
 
 ThemeData studioTheme({bool gray = false}) {
-  final ThemeData base = ThemeData.dark(useMaterial3: true);
-  final Color bg = gray ? const Color(0xFF1C1C1E) : C.bg;
-  final Color card = gray ? const Color(0xFF2C2C2E) : C.card;
-  final Color stroke = gray ? const Color(0xFF3A3A3C) : C.stroke;
+  C.apply(gray);
+  final ThemeData base =
+      gray ? ThemeData.light(useMaterial3: true) : ThemeData.dark(useMaterial3: true);
+  final Color bg = C.bg;
+  final Color card = C.card;
+  final Color stroke = C.stroke;
   return base.copyWith(
     scaffoldBackgroundColor: bg,
     canvasColor: bg,
@@ -41,7 +53,7 @@ ThemeData studioTheme({bool gray = false}) {
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: C.text,
-        foregroundColor: C.bg,
+        foregroundColor: C.onText,
         textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
         shape: const StadiumBorder(),
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
@@ -50,7 +62,7 @@ ThemeData studioTheme({bool gray = false}) {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: C.card,
-      hintStyle: const TextStyle(color: C.muted, fontSize: 14),
+      hintStyle: TextStyle(color: C.muted, fontSize: 14),
       contentPadding:
           const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: OutlineInputBorder(
@@ -188,7 +200,7 @@ class PillButton extends StatelessWidget {
           disabledForegroundColor: C.muted,
         ),
         child: busy
-            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: C.bg))
+            ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: C.bg))
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -250,8 +262,8 @@ class PillDropdown<T> extends StatelessWidget {
               value: value,
               isDense: true,
               dropdownColor: C.cardHigh,
-              icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: C.muted),
-              style: const TextStyle(color: C.text, fontSize: 14, fontWeight: FontWeight.w600),
+              icon: Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: C.muted),
+              style: TextStyle(color: C.text, fontSize: 14, fontWeight: FontWeight.w600),
               borderRadius: BorderRadius.circular(16),
               items: [
                 for (final T item in items)

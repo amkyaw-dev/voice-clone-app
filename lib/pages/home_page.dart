@@ -18,8 +18,8 @@ class HomePage extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Expanded(
-                child: Text('Amkyaw\nAI Studio',
+              Expanded(
+                child: Text('ANT\nStudio App',
                     style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, height: 1.1)),
               ),
               RoundIconButton(icon: Icons.workspace_premium_rounded, onTap: () {}),
@@ -79,13 +79,13 @@ class HomePage extends StatelessWidget {
                   height: 56,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16),
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       colors: [C.oceanDeep, C.ocean],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
                   ),
-                  child: const Icon(Icons.video_library_rounded, color: C.text, size: 26),
+                  child: Icon(Icons.video_library_rounded, color: C.text, size: 26),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -96,11 +96,11 @@ class HomePage extends StatelessWidget {
                           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 2),
                       Text(state.t('home.items'),
-                          style: const TextStyle(fontSize: 12, color: C.muted)),
+                          style: TextStyle(fontSize: 12, color: C.muted)),
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right_rounded, color: C.muted),
+                Icon(Icons.chevron_right_rounded, color: C.muted),
               ],
             ),
           ),
@@ -135,13 +135,13 @@ class _FeatureCard extends StatelessWidget {
             children: [
               Icon(icon, size: 26, color: C.text),
               const Spacer(),
-              const Icon(Icons.chevron_right_rounded, color: C.muted),
+              Icon(Icons.chevron_right_rounded, color: C.muted),
             ],
           ),
           const Spacer(),
           Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, height: 1.2)),
           const SizedBox(height: 4),
-          Text(subtitle, style: const TextStyle(fontSize: 12, color: C.muted)),
+          Text(subtitle, style: TextStyle(fontSize: 12, color: C.muted)),
         ],
       ),
     );

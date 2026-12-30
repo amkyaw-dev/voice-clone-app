@@ -1,4 +1,4 @@
-# Amkyaw AI Studio (Myanmar Voice Studio AI)
+# ANT Studio App (Myanmar Voice Studio AI)
 
 Flutter app for Myanmar speech synthesis, voice cloning, video download and
 render tools. Dark "Ocean Blue" studio UI, Myanmar / English interface.
@@ -7,13 +7,14 @@ render tools. Dark "Ocean Blue" studio UI, Myanmar / English interface.
 
 | Screen | What it does |
 | --- | --- |
-| Get Started | Intro motion video as page background, then **Get Started → Permissions → Home** |
+| Get Started | Intro motion video (`assets/intro_motion.html`) as page background, then **Get Started → Permissions → Home** |
 | Home | Studio dashboard with animated ant background |
 | Video Downloader | Real **yt-dlp** engine for **YouTube + TikTok**, built-in subtitle (`.srt` / `.txt`) saving |
 | Text To Speech | Script upload through the **media picker** (`.srt` / `.vtt` / `.txt`) |
-| Voice Clone | Reference audio via media picker, FFprobe duration + FFmpeg 16 kHz mono WAV |
+| Voice Clone | Reference audio via media picker **or the microphone record button**, FFprobe duration + FFmpeg 16 kHz mono WAV |
 | HTML to MP4 | HTML source from the media picker or URL |
-| Settings | Language, night/gray mode, permissions, models, about |
+| Settings | Language, night/gray mode, permissions (notifications, storage, microphone), model weight downloads, about |
+| Model Weights | Real resumable **HuggingFace** downloads (Nara Mini v1 voices, Myanmar TTS, OpenVoice) with live progress |
 
 ## Engines
 
@@ -26,7 +27,14 @@ render tools. Dark "Ocean Blue" studio UI, Myanmar / English interface.
   and probing.
 - **Media picker** — `file_picker` (`MediaPicker`) replaces every file upload
   in the app (audio, video, subtitles, HTML).
-- **Permissions** — `permission_handler` for notification + storage/media.
+- **Permissions** — `permission_handler` for notification + storage/media +
+  microphone (`RECORD_AUDIO`); the first-run gate only shows once because
+  onboarding, permissions, language and night mode are stored in
+  `SharedPreferences` (`StudioPrefs`).
+- **Voice recording** — `record` package writes a 16 kHz mono WAV reference clip.
+- **Model weights** — `lib/services/model_specs.dart` + `model_store_io.dart`
+  stream files from `huggingface.co/<repo>/resolve/main/...` into
+  `AmkyawAIStudio/models/<packId>/` (resumable via HTTP Range, byte-verified).
 
 Downloads are written to `Android/data/com.amkyawdev.myanmar_voice_studio/files/AmkyawAIStudio`.
 

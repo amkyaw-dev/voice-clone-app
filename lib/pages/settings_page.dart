@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets/ant_background.dart';
+import 'models_page.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key, required this.state});
@@ -49,34 +50,24 @@ class SettingsPage extends StatelessWidget {
               const SizedBox(height: 18),
               _SectionTitle(state.t('settings.documents')),
               _NavRow(
+                icon: Icons.cloud_download_outlined,
+                title: state.t('models.title'),
+                onTap: () => _openModels(context, state, null),
+              ),
+              _NavRow(
                 icon: Icons.graphic_eq_rounded,
                 title: state.t('settings.nara'),
-                onTap: () => _open(context, state.t('settings.nara'),
-                    'Kokoro-82M ONNX fine-tune for Myanmar + English.\n\n'
-                    'Voices: Shoon · Thazin · Ko Banyar · Htet Myat\n'
-                    'Size: ~190 MB per voice (encoder 78 MB + decoder 112 MB)\n'
-                    'License: Apache 2.0\n'
-                    'Source: huggingface.co/YeeNyunn/nara-mini-v1'),
+                onTap: () => _openModels(context, state, 'Nara Mini v1'),
               ),
               _NavRow(
                 icon: Icons.record_voice_over_rounded,
                 title: state.t('settings.myanmarTts'),
-                onTap: () => _open(context, state.t('settings.myanmarTts'),
-                    'StableTTS (DiT + flow matching) with Vocos vocoder.\n\n'
-                    'Params: 31M\n'
-                    'Files: model_fp16 63 MB · vocos 57 MB · vocab · config\n'
-                    'License: CC0 1.0\n'
-                    'Source: huggingface.co/freococo/MyanmarTTS'),
+                onTap: () => _openModels(context, state, 'Myanmar TTS'),
               ),
               _NavRow(
                 icon: Icons.mic_none_rounded,
                 title: state.t('settings.cloneSystem'),
-                onTap: () => _open(context, state.t('settings.cloneSystem'),
-                    'OpenVoice converter + EN base speaker checkpoints (~292 MB).\n\n'
-                    '1. Upload or record a reference clip (max 15 s)\n'
-                    '2. Type the Myanmar text\n'
-                    '3. Generate Cloned Voice\n\n'
-                    'Engine: OpenVoice tone-colour converter.'),
+                onTap: () => _openModels(context, state, 'Voice Clone'),
               ),
               _NavRow(
                 icon: Icons.palette_outlined,
@@ -94,7 +85,7 @@ class SettingsPage extends StatelessWidget {
                 icon: Icons.info_outline_rounded,
                 title: state.t('settings.appAbout'),
                 onTap: () => _open(context, state.t('settings.appAbout'),
-                    'Amkyaw AI Studio — Myanmar voice studio.\n\n'
+                    'ANT Studio App — Myanmar voice studio.\n\n'
                     'TTS: Nara Mini v1 · Myanmar TTS\n'
                     'Voice Clone: OpenVoice\n'
                     'Video Downloader · HTML to MP4\n\n'
@@ -120,8 +111,17 @@ class SettingsPage extends StatelessWidget {
       ),
     );
   }
+}
 
-  void _open(BuildContext context, String title, String body) {
+void _openModels(BuildContext context, StudioState state, String? engine) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => ModelsPage(state: state, engine: engine),
+    ),
+  );
+}
+
+void _open(BuildContext context, String title, String body) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => Scaffold(
@@ -137,7 +137,7 @@ class SettingsPage extends StatelessWidget {
               SingleChildScrollView(
                 padding: const EdgeInsets.all(20),
                 child: Text(body,
-                    style: const TextStyle(fontSize: 14, color: C.muted, height: 1.7)),
+                    style: TextStyle(fontSize: 14, color: C.muted, height: 1.7)),
               ),
             ],
           ),
@@ -145,7 +145,6 @@ class SettingsPage extends StatelessWidget {
       ),
     );
   }
-}
 
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle(this.text);
@@ -156,7 +155,7 @@ class _SectionTitle extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 10, top: 8),
       child: Text(text,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: C.muted)),
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: C.muted)),
     );
   }
 }
@@ -258,6 +257,15 @@ class _PermissionCard extends StatelessWidget {
             deniedLabel: state.t('settings.denied'),
             onChanged: state.setStorage,
           ),
+          Divider(height: 1, color: Theme.of(context).dividerColor),
+          _PermissionRow(
+            icon: Icons.mic_none_rounded,
+            title: state.t('settings.microphone'),
+            granted: state.microphoneGranted,
+            grantedLabel: state.t('settings.granted'),
+            deniedLabel: state.t('settings.denied'),
+            onChanged: state.setMicrophone,
+          ),
         ],
       ),
     );
@@ -296,7 +304,7 @@ class _PermissionRow extends StatelessWidget {
                 Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
                 Text(granted ? grantedLabel : deniedLabel,
-                    style: const TextStyle(fontSize: 11, color: C.muted)),
+                    style: TextStyle(fontSize: 11, color: C.muted)),
               ],
             ),
           ),
@@ -335,7 +343,7 @@ class _NavRow extends StatelessWidget {
             Expanded(
               child: Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
             ),
-            const Icon(Icons.chevron_right_rounded, color: C.muted),
+            Icon(Icons.chevron_right_rounded, color: C.muted),
           ],
         ),
       ),
@@ -384,7 +392,7 @@ class _CopyRow extends StatelessWidget {
           await Clipboard.setData(ClipboardData(text: copyValue));
           if (!context.mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Copied'), duration: Duration(seconds: 1)),
+            SnackBar(content: Text('Copied'), duration: Duration(seconds: 1)),
           );
         },
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -396,7 +404,7 @@ class _CopyRow extends StatelessWidget {
             Expanded(
               child: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
             ),
-            const Icon(Icons.copy_rounded, size: 16, color: C.muted),
+            Icon(Icons.copy_rounded, size: 16, color: C.muted),
           ],
         ),
       ),

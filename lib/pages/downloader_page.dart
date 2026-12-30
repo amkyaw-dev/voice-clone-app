@@ -75,7 +75,7 @@ class _DownloaderPageState extends State<DownloaderPage> {
             radius: 20,
             child: Row(
               children: [
-                const Icon(Icons.link_rounded, color: C.muted),
+                Icon(Icons.link_rounded, color: C.muted),
                 const SizedBox(width: 10),
                 Expanded(
                   child: TextField(
@@ -94,7 +94,7 @@ class _DownloaderPageState extends State<DownloaderPage> {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.content_paste_rounded, size: 18, color: C.muted),
+                  icon: Icon(Icons.content_paste_rounded, size: 18, color: C.muted),
                   tooltip: 'Paste link',
                   onPressed: _paste,
                 ),
@@ -124,7 +124,7 @@ class _DownloaderPageState extends State<DownloaderPage> {
                           Image.network(
                             state.downloadThumbnail!,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const DecoratedBox(
+                            errorBuilder: (_, __, ___) => DecoratedBox(
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
                                   colors: [C.oceanDeep, C.ocean],
@@ -135,7 +135,7 @@ class _DownloaderPageState extends State<DownloaderPage> {
                             ),
                           )
                         else
-                          const DecoratedBox(
+                          DecoratedBox(
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 colors: [C.oceanDeep, C.ocean],
@@ -144,7 +144,7 @@ class _DownloaderPageState extends State<DownloaderPage> {
                               ),
                             ),
                           ),
-                        const Icon(Icons.play_circle_fill_rounded, color: C.text, size: 32),
+                        Icon(Icons.play_circle_fill_rounded, color: C.text, size: 32),
                       ],
                     ),
                   ),
@@ -165,13 +165,13 @@ class _DownloaderPageState extends State<DownloaderPage> {
                       Text(state.downloadAuthor ?? '@nature_official',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12, color: C.muted)),
+                          style: TextStyle(fontSize: 12, color: C.muted)),
                       const SizedBox(height: 4),
                       Text(
                         state.downloaded
                             ? state.t('downloader.justNow')
                             : (state.downloadDuration ?? '00:00:30'),
-                        style: const TextStyle(fontSize: 12, color: C.muted),
+                        style: TextStyle(fontSize: 12, color: C.muted),
                       ),
                     ],
                   ),
@@ -218,7 +218,7 @@ class _DownloaderPageState extends State<DownloaderPage> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Text(
               state.downloadStatus ?? 'Reading video info…',
-              style: const TextStyle(fontSize: 12, color: C.muted),
+              style: TextStyle(fontSize: 12, color: C.muted),
             ),
           ),
         if (state.downloadError != null)
@@ -234,7 +234,7 @@ class _DownloaderPageState extends State<DownloaderPage> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Text(
               state.downloadNote!,
-              style: const TextStyle(fontSize: 12, color: C.ocean),
+              style: TextStyle(fontSize: 12, color: C.ocean),
             ),
           ),
         if (state.downloadPath != null)
@@ -244,7 +244,7 @@ class _DownloaderPageState extends State<DownloaderPage> {
               state.downloadPath!,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11, color: C.muted),
+              style: TextStyle(fontSize: 11, color: C.muted),
             ),
           ),
         if (state.subtitlePath != null && state.subtitlePath != state.downloadPath)
@@ -254,7 +254,7 @@ class _DownloaderPageState extends State<DownloaderPage> {
               state.subtitlePath!,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11, color: C.muted),
+              style: TextStyle(fontSize: 11, color: C.muted),
             ),
           ),
         if (state.downloading ||

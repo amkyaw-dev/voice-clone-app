@@ -170,7 +170,7 @@ class _AntPainter extends CustomPainter {
       final double scale = a.size / 104;
       canvas.scale(scale);
       canvas.translate(0, math.sin(a.phase * 2) * 1.4);
-      _drawAnt(canvas, Colors.white.withOpacity(a.opacity), a.phase);
+      drawAnt(canvas, Colors.white.withOpacity(a.opacity), a.phase);
       canvas.restore();
     }
   }
@@ -181,7 +181,7 @@ class _AntPainter extends CustomPainter {
 
 /// Ant silhouette matching the studio logo: hexagon head / thorax / abdomen,
 /// two bent antennae and three pairs of bent legs.
-void _drawAnt(Canvas canvas, Color color, double phase) {
+void drawAnt(Canvas canvas, Color color, [double phase = 0]) {
   final Paint fill = Paint()
     ..color = color
     ..style = PaintingStyle.fill;

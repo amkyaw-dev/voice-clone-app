@@ -55,14 +55,14 @@ class _ClonePageState extends State<ClonePage> {
                       const SizedBox(height: 4),
                       Text(
                         '00:00 / ${_duration(state.refSeconds)}',
-                        style: const TextStyle(fontSize: 12, color: C.muted),
+                        style: TextStyle(fontSize: 12, color: C.muted),
                       ),
                       if (state.refAudioStatus != null) ...[
                         const SizedBox(height: 2),
                         Text(state.refAudioStatus!,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 11, color: C.muted)),
+                            style: TextStyle(fontSize: 11, color: C.muted)),
                       ],
                     ],
                   ),
@@ -86,7 +86,7 @@ class _ClonePageState extends State<ClonePage> {
                   label: Text(state.t('clone.upload')),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: C.text,
-                    side: const BorderSide(color: C.stroke),
+                    side: BorderSide(color: C.stroke),
                     backgroundColor: C.card,
                     shape: const StadiumBorder(),
                     padding: const EdgeInsets.symmetric(vertical: 14),
@@ -96,12 +96,20 @@ class _ClonePageState extends State<ClonePage> {
               const SizedBox(width: 12),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: state.refLoading ? null : () => state.pickReferenceAudio(),
-                  icon: const Icon(Icons.mic_none_rounded, size: 18),
-                  label: Text(state.t('clone.record')),
+                  onPressed: state.refLoading ? null : () => state.toggleReferenceRecording(),
+                  icon: Icon(
+                    state.recording ? Icons.stop_rounded : Icons.mic_none_rounded,
+                    size: 18,
+                    color: state.recording ? C.ocean : C.text,
+                  ),
+                  label: Text(
+                    state.recording
+                        ? '${_duration(state.recordingSeconds.toDouble())} / ${_duration(15)}'
+                        : state.t('clone.record'),
+                  ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: C.text,
-                    side: const BorderSide(color: C.stroke),
+                    side: BorderSide(color: C.stroke),
                     backgroundColor: C.card,
                     shape: const StadiumBorder(),
                     padding: const EdgeInsets.symmetric(vertical: 14),
@@ -137,7 +145,7 @@ class _ClonePageState extends State<ClonePage> {
                   child: Padding(
                     padding: const EdgeInsets.only(right: 10),
                     child: Text('${state.cloneText.characters.length} / 1000',
-                        style: const TextStyle(fontSize: 12, color: C.muted)),
+                        style: TextStyle(fontSize: 12, color: C.muted)),
                   ),
                 ),
               ],

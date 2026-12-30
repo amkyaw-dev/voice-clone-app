@@ -16,3 +16,17 @@ Future<bool> requestStoragePermission() async {
   await Future<void>.delayed(const Duration(milliseconds: 120));
   return true;
 }
+
+Future<bool> checkNotificationPermission() async {
+  try {
+    return html.Notification.permission == 'granted';
+  } catch (_) {
+    return false;
+  }
+}
+
+Future<bool> checkStoragePermission() async => false;
+
+Future<bool> requestMicrophonePermission() async => true;
+
+Future<bool> checkMicrophonePermission() async => true;

@@ -12,7 +12,7 @@ class PermissionGatePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool ready = state.bothPermissionsGranted;
+    final bool ready = state.allPermissionsGranted;
     return Scaffold(
       body: Stack(
         children: [
@@ -35,14 +35,14 @@ class PermissionGatePage extends StatelessWidget {
                     color: C.cardHigh,
                     border: Border.all(color: Theme.of(context).dividerColor),
                   ),
-                  child: const Icon(Icons.verified_user_outlined, size: 38, color: C.text),
+                  child: Icon(Icons.verified_user_outlined, size: 38, color: C.text),
                 ),
                 const SizedBox(height: 20),
-                const Text('Permissions',
+                Text('Permissions',
                     style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
-                const Text(
-                  'Amkyaw AI Studio needs Notification and Storage access before it can start.',
+                Text(
+                  'ANT Studio App needs Notification, Storage and Microphone access before it can start.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 13, color: C.muted, height: 1.5),
                 ),
@@ -62,6 +62,14 @@ class PermissionGatePage extends StatelessWidget {
                   granted: state.storageGranted,
                   onAllow: () => state.setStorage(true),
                 ),
+                const SizedBox(height: 12),
+                _PermissionTile(
+                  icon: Icons.mic_none_rounded,
+                  title: 'Microphone permission',
+                  subtitle: 'Record your voice for Voice Clone',
+                  granted: state.microphoneGranted,
+                  onAllow: () => state.setMicrophone(true),
+                ),
                 const SizedBox(height: 28),
                 PillButton(
                   label: 'Continue',
@@ -70,8 +78,8 @@ class PermissionGatePage extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  ready ? 'All permissions granted' : 'Grant both permissions to continue',
-                  style: const TextStyle(fontSize: 12, color: C.muted),
+                  ready ? 'All permissions granted' : 'Grant all permissions to continue',
+                  style: TextStyle(fontSize: 12, color: C.muted),
                 ),
                 const SizedBox(height: 32),
               ],
@@ -115,13 +123,13 @@ class _PermissionTile extends StatelessWidget {
               children: [
                 Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
-                Text(subtitle, style: const TextStyle(fontSize: 11, color: C.muted)),
+                Text(subtitle, style: TextStyle(fontSize: 11, color: C.muted)),
               ],
             ),
           ),
           const SizedBox(width: 10),
           if (granted)
-            const Icon(Icons.check_circle_rounded, color: C.ocean)
+            Icon(Icons.check_circle_rounded, color: C.ocean)
           else
             FilledButton(
               onPressed: onAllow,

@@ -53,7 +53,7 @@ class RenderPage extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.code_rounded, size: 18, color: C.text),
+                    Icon(Icons.code_rounded, size: 18, color: C.text),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -63,11 +63,11 @@ class RenderPage extends StatelessWidget {
                           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.file_open_rounded, size: 18, color: C.muted),
+                      icon: Icon(Icons.file_open_rounded, size: 18, color: C.muted),
                       tooltip: 'Pick HTML file',
                       onPressed: () => state.pickHtmlFile(),
                     ),
-                    const Icon(Icons.chevron_right_rounded, color: C.muted),
+                    Icon(Icons.chevron_right_rounded, color: C.muted),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -75,7 +75,7 @@ class RenderPage extends StatelessWidget {
                   state.renderSource == 0 ? state.htmlCode : 'https://example.com',
                   maxLines: 4,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: C.muted, height: 1.5),
+                  style: TextStyle(fontSize: 12, color: C.muted, height: 1.5),
                 ),
               ],
             ),
@@ -165,7 +165,7 @@ class _StatCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
           const SizedBox(height: 2),
-          Text(label, style: const TextStyle(fontSize: 11, color: C.muted)),
+          Text(label, style: TextStyle(fontSize: 11, color: C.muted)),
         ],
       ),
     );

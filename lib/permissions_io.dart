@@ -35,3 +35,42 @@ Future<bool> requestStoragePermission() async {
     return false;
   }
 }
+
+Future<bool> checkNotificationPermission() async {
+  if (!Platform.isAndroid && !Platform.isIOS) return false;
+  try {
+    return await Permission.notification.isGranted;
+  } catch (_) {
+    return false;
+  }
+}
+
+Future<bool> checkStoragePermission() async {
+  if (!Platform.isAndroid && !Platform.isIOS) return false;
+  try {
+    if (await Permission.storage.isGranted) return true;
+    return await Permission.videos.isGranted || await Permission.audio.isGranted;
+  } catch (_) {
+    return false;
+  }
+}
+
+Future<bool> requestMicrophonePermission() async {
+  if (!Platform.isAndroid && !Platform.isIOS) return false;
+  try {
+    if (await Permission.microphone.isGranted) return true;
+    final PermissionStatus status = await Permission.microphone.request();
+    return status.isGranted;
+  } catch (_) {
+    return false;
+  }
+}
+
+Future<bool> checkMicrophonePermission() async {
+  if (!Platform.isAndroid && !Platform.isIOS) return false;
+  try {
+    return await Permission.microphone.isGranted;
+  } catch (_) {
+    return false;
+  }
+}

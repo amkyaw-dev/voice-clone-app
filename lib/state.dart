@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:io' show File;
+
 import 'package:flutter/foundation.dart';
+import 'package:record/record.dart';
 
 import 'l10n.dart';
 import 'permissions.dart';
@@ -6,6 +10,9 @@ import 'services/downloader.dart';
 import 'services/ffmpeg_service.dart';
 import 'services/file_store.dart';
 import 'services/media_picker.dart';
+import 'services/model_specs.dart';
+import 'services/model_store.dart';
+import 'services/prefs.dart';
 import 'services/subtitles.dart';
 
 /// One downloadable model package shown in Settings.
@@ -16,8 +23,6 @@ class ModelPack {
     required this.title,
     required this.subtitle,
     required this.sizeLabel,
-    this.installed = false,
-    this.progress = 0,
   });
 
   final String id;
@@ -25,8 +30,15 @@ class ModelPack {
   final String title;
   final String subtitle;
   final String sizeLabel;
-  bool installed;
-  double progress;
+
+  bool installed = false;
+  bool downloading = false;
+  bool cancelRequested = false;
+  double progress = 0;
+  String? error;
+
+  /// HuggingFace file list backing this pack.
+  ModelPackSpec get spec => kModelPackSpecs[id]!;
 }
 
 /// TTS engine + its voices.
@@ -53,6 +65,19 @@ final List<ModelPack> kModelPacks = [
 
 /// App-wide state: navigation, onboarding and the live studio inputs.
 class StudioState extends ChangeNotifier {
+  StudioState({this.prefs}) {
+    final StudioPrefs? p = prefs;
+    if (p != null) {
+      onboarded = p.onboarded;
+      permissionsDone = p.permissionsDone;
+      lang = p.lang;
+      grayMode = p.grayMode;
+    }
+  }
+
+  /// Local preference store; `null` in unit tests.
+  final StudioPrefs? prefs;
+
   int tab = 0;
   bool onboarded = false;
 
@@ -61,13 +86,36 @@ class StudioState extends ChangeNotifier {
   bool grayMode = false;
   bool notificationsGranted = false;
   bool storageGranted = false;
+  bool microphoneGranted = false;
   bool settingsAsRoot = false;
   bool permissionsDone = false;
 
   String t(String key) => kStrings[lang]?[key] ?? kStrings['en']![key] ?? key;
 
-  void setLang(String v) { lang = v; notifyListeners(); }
-  void setGrayMode(bool v) { grayMode = v; notifyListeners(); }
+  void setLang(String v) {
+    lang = v;
+    prefs?.lang = v;
+    notifyListeners();
+  }
+
+  void setGrayMode(bool v) {
+    grayMode = v;
+    prefs?.grayMode = v;
+    notifyListeners();
+  }
+
+  /// Re-checks the OS permission state on launch so an already-granted
+  /// install skips the gate instead of asking again.
+  Future<void> restorePermissions() async {
+    notificationsGranted = await checkNotificationPermission();
+    storageGranted = await checkStoragePermission();
+    microphoneGranted = await checkMicrophonePermission();
+    if (allPermissionsGranted) {
+      permissionsDone = true;
+      prefs?.permissionsDone = true;
+    }
+    notifyListeners();
+  }
   Future<void> setNotifications(bool v) async {
     notificationsGranted = v && await requestNotificationPermission();
     notifyListeners();
@@ -78,11 +126,18 @@ class StudioState extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool get bothPermissionsGranted => notificationsGranted && storageGranted;
+  Future<void> setMicrophone(bool v) async {
+    microphoneGranted = v && await requestMicrophonePermission();
+    notifyListeners();
+  }
+
+  bool get allPermissionsGranted =>
+      notificationsGranted && storageGranted && microphoneGranted;
 
   void finishPermissions() {
-    if (!bothPermissionsGranted) return;
+    if (!allPermissionsGranted) return;
     permissionsDone = true;
+    prefs?.permissionsDone = true;
     notifyListeners();
   }
 
@@ -136,7 +191,11 @@ class StudioState extends ChangeNotifier {
   bool rendered = false;
 
   void go(int index) { tab = index; notifyListeners(); }
-  void finishOnboarding() { onboarded = true; notifyListeners(); }
+  void finishOnboarding() {
+    onboarded = true;
+    prefs?.onboarded = true;
+    notifyListeners();
+  }
 
   void setPlatform(int v) {
     platform = v;
@@ -202,15 +261,19 @@ class StudioState extends ChangeNotifier {
 
   /// Media picker -> FFprobe duration -> FFmpeg 16 kHz mono WAV reference.
   Future<void> pickReferenceAudio() async {
-    if (refLoading) return;
+    if (refLoading || recording) return;
     final PickedMedia? media = await MediaPicker.pick(MediaKind.audio);
     if (media == null) return;
+    await _prepareReference(media.name, media.path);
+  }
+
+  /// Media picker / mic recording -> FFprobe duration -> 16 kHz mono WAV.
+  Future<void> _prepareReference(String name, String? path) async {
     refLoading = true;
-    refAudioName = media.name;
+    refAudioName = name;
     refAudioStatus = 'Reading audio…';
     notifyListeners();
     try {
-      final String? path = media.path;
       if (path == null) {
         refAudioStatus = 'This audio cannot be read on this platform.';
       } else {
@@ -244,6 +307,94 @@ class StudioState extends ChangeNotifier {
       refLoading = false;
       notifyListeners();
     }
+  }
+
+  // Microphone recording for the Voice Clone reference clip (max 15 s).
+  static const int _maxRecordSeconds = 15;
+  AudioRecorder? _recorder;
+  AudioRecorder get _rec => _recorder ??= AudioRecorder();
+  bool recording = false;
+  int recordingSeconds = 0;
+  Timer? _recordTicker;
+
+  Future<void> toggleReferenceRecording() async {
+    if (recording) {
+      await stopReferenceRecording();
+    } else {
+      await startReferenceRecording();
+    }
+  }
+
+  Future<void> startReferenceRecording() async {
+    if (recording || refLoading) return;
+    final bool granted = await requestMicrophonePermission();
+    microphoneGranted = granted;
+    if (!granted) {
+      refAudioStatus = 'Microphone permission is required to record.';
+      notifyListeners();
+      return;
+    }
+    try {
+      final String dir = await outputDirectory();
+      final String path =
+          '$dir/reference_record_${DateTime.now().millisecondsSinceEpoch}.wav';
+      await _rec.start(
+        const RecordConfig(
+          encoder: AudioEncoder.wav,
+          sampleRate: 16000,
+          numChannels: 1,
+        ),
+        path: path,
+      );
+      recording = true;
+      recordingSeconds = 0;
+      refAudioName = 'Microphone recording';
+      refAudioStatus = 'Recording…';
+      _recordTicker?.cancel();
+      _recordTicker = Timer.periodic(const Duration(seconds: 1), (Timer t) {
+        recordingSeconds++;
+        if (recordingSeconds >= _maxRecordSeconds) {
+          stopReferenceRecording();
+          return;
+        }
+        notifyListeners();
+      });
+      notifyListeners();
+    } catch (e) {
+      recording = false;
+      refAudioStatus = 'Could not start recording: $e';
+      notifyListeners();
+    }
+  }
+
+  Future<void> stopReferenceRecording() async {
+    if (!recording) return;
+    _recordTicker?.cancel();
+    _recordTicker = null;
+    recording = false;
+    notifyListeners();
+    try {
+      final String? path = await _rec.stop();
+      if (path == null) {
+        refAudioStatus = 'Recording was empty.';
+        notifyListeners();
+        return;
+      }
+      await _prepareReference(
+        path.split('/').last,
+        File(path).existsSync() ? path : null,
+      );
+    } catch (e) {
+      refAudioStatus = 'Recording failed: $e';
+      notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    _recordTicker?.cancel();
+    _recorder?.dispose();
+    super.dispose();
   }
 
   void setRefSeconds(double v) { refSeconds = v; notifyListeners(); }
@@ -384,17 +535,56 @@ class StudioState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> downloadPack(ModelPack pack) async {
-    if (pack.installed || pack.progress > 0) return;
-    pack.progress = 0.01;
+  /// Re-checks which model packs are already stored on the device.
+  Future<void> refreshModelPacks() async {
+    for (final ModelPack pack in kModelPacks) {
+      pack.installed = await isModelPackInstalled(pack.spec);
+    }
     notifyListeners();
-    for (int i = 1; i <= 10; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 160));
-      pack.progress = i / 10;
+  }
+
+  /// Streams the HuggingFace weights of [pack] to app storage with live progress.
+  Future<void> downloadPack(ModelPack pack) async {
+    if (pack.downloading) return;
+    pack.downloading = true;
+    pack.cancelRequested = false;
+    pack.error = null;
+    pack.progress = 0;
+    notifyListeners();
+    try {
+      await downloadModelPack(
+        pack.spec,
+        onProgress: (double p) {
+          pack.progress = p;
+          notifyListeners();
+        },
+        isCancelled: () => pack.cancelRequested,
+      );
+      if (pack.cancelRequested) {
+        pack.error = 'Download cancelled';
+      } else {
+        pack.installed = await isModelPackInstalled(pack.spec);
+        if (!pack.installed) pack.error = 'Download incomplete';
+      }
+    } catch (e) {
+      pack.error = '$e';
+    } finally {
+      pack.downloading = false;
+      pack.cancelRequested = false;
+      pack.progress = 0;
       notifyListeners();
     }
-    pack.progress = 0;
-    pack.installed = true;
+  }
+
+  void cancelPack(ModelPack pack) {
+    if (pack.downloading) pack.cancelRequested = true;
+  }
+
+  Future<void> deletePack(ModelPack pack) async {
+    if (pack.downloading) return;
+    await deleteModelPack(pack.spec);
+    pack.installed = false;
+    pack.error = null;
     notifyListeners();
   }
 }
