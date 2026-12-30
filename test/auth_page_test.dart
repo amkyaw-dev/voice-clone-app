@@ -48,16 +48,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
 
     expect(find.text('Auth'), findsOneWidget);
-    expect(find.textContaining('(ACC)'), findsOneWidget);
-    expect(find.textContaining('(Admin ACC)'), findsOneWidget);
+    expect(find.text('Follow @amkyaw.dev1 on TikTok'), findsOneWidget);
     expect(find.text('Thank You!'), findsNothing);
+
+    expect(find.text('Follow'), findsOneWidget);
+    expect(find.textContaining('Copy link'), findsNothing);
+    expect(find.textContaining('Copy profile'), findsNothing);
 
     await tester.tap(find.text('Continue'));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(asked, isNull, reason: 'Continue stays disabled until both steps');
+    expect(asked, isNull, reason: 'Continue stays disabled until a link is pasted');
 
-    await tester.tap(find.text('Follow လုပ်ပြီးပါပြီ'));
-    await tester.pump(const Duration(milliseconds: 100));
     await tester.enterText(
       find.byType(TextField),
       'https://www.tiktok.com/@amkyaw.dev/video/7312345678901234567',

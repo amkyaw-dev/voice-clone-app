@@ -30,7 +30,6 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
     duration: const Duration(milliseconds: 1200),
   );
 
-  bool _followed = false;
   bool _checking = false;
   String? _error;
   AuthResult? _result;
@@ -48,12 +47,6 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
     _link.dispose();
     _thanks.dispose();
     super.dispose();
-  }
-
-  Future<void> _copy(String text, String label) async {
-    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-    await Clipboard.setData(ClipboardData(text: text));
-    messenger.showSnackBar(SnackBar(content: Text('$label copied')));
   }
 
   /// Opens the profile in the TikTok app (falls back to copying the link).
@@ -127,7 +120,7 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
 
   Widget _buildForm() {
     final String? postId = AuthService.postIdFromLink(_link.text);
-    final bool canContinue = _followed && postId != null && !_checking;
+    final bool canContinue = postId != null && !_checking;
     return Column(
       key: const ValueKey<String>('auth-form'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -168,60 +161,23 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
         const SizedBox(height: 26),
         _StepCard(
           index: 1,
-          title: 'Follow @${AuthService.followAccount} on TikTok (ACC)',
+          title: 'Follow @${AuthService.followAccount} on TikTok',
           hint: 'TikTok မှာ @${AuthService.followAccount} ကို follow လုပ်ပါ။',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              PillButton(
-                label: 'Open TikTok & follow @${AuthService.followAccount}',
-                icon: Icons.open_in_new_rounded,
-                height: 46,
-                onTap: () => _openTikTok(AuthService.followLink),
-              ),
-              const SizedBox(height: 8),
-              _OutlineButton(
-                icon: Icons.copy_rounded,
-                label: 'Link copy လုပ်မယ်',
-                onTap: () => _copy(AuthService.followLink, 'Profile link'),
-              ),
-              const SizedBox(height: 10),
-              _ToggleRow(
-                label: 'Follow လုပ်ပြီးပါပြီ',
-                value: _followed,
-                onChanged: (bool v) => setState(() => _followed = v),
-              ),
-            ],
+          child: PillButton(
+            label: 'Follow',
+            icon: Icons.person_add_alt_1_rounded,
+            height: 46,
+            onTap: () => _openTikTok(AuthService.followLink),
           ),
         ),
         const SizedBox(height: 14),
         _StepCard(
           index: 2,
           title: 'Paste a post link from @${AuthService.postAccount} (Admin ACC)',
-          hint: '@${AuthService.postAccount} ရဲ့ post ကို Copy ယူပြီး ဒီအောက်မှာ ထည့်ပါ။',
+          hint: 'TikTok app ထဲက @${AuthService.postAccount} ရဲ့ post link ကို ဒီအောက်မှာ ထည့်ပါ။',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: _OutlineButton(
-                      icon: Icons.open_in_new_rounded,
-                      label: 'Open @${AuthService.postAccount}',
-                      onTap: () => _openTikTok(AuthService.postProfileLink),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _OutlineButton(
-                      icon: Icons.copy_rounded,
-                      label: 'Link copy',
-                      onTap: () => _copy(AuthService.postProfileLink, 'Post link'),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
@@ -485,89 +441,6 @@ class _StepCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           child,
-        ],
-      ),
-    );
-  }
-}
-
-class _OutlineButton extends StatelessWidget {
-  const _OutlineButton({required this.icon, required this.label, required this.onTap});
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: 42,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: C.cardHigh,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: C.stroke),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 15, color: C.text),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: C.text),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ToggleRow extends StatelessWidget {
-  const _ToggleRow({required this.label, required this.value, required this.onChanged});
-
-  final String label;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => onChanged(!value),
-      child: Row(
-        children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            width: 22,
-            height: 22,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: value ? AnimatedBottomNav.accent : Colors.transparent,
-              border: Border.all(
-                color: value ? AnimatedBottomNav.accent : C.stroke,
-                width: 1.5,
-              ),
-            ),
-            child: value
-                ? const Icon(Icons.check_rounded, size: 15, color: Color(0xFF101114))
-                : null,
-          ),
-          const SizedBox(width: 10),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: value ? C.text : C.muted,
-            ),
-          ),
         ],
       ),
     );
