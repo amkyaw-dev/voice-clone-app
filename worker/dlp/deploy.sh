@@ -18,7 +18,7 @@ cat > "$meta" <<JSON
   "compatibility_date": "2026-12-30",
 $MIGRATIONS  "bindings": [
     {"type": "durable_object_namespace", "name": "INBOX", "class_name": "Inbox"},
-    {"type": "plain_text", "name": "API_KEY", "text": "${API_KEY}"},
+    {"type": "secret_text", "name": "API_KEY", "text": "${API_KEY}"},
     {"type": "plain_text", "name": "AUTH_POST_IDS", "text": "${AUTH_POST_IDS:-}"},
     {"type": "plain_text", "name": "AUTH_FOLLOW_ACCOUNT", "text": "${AUTH_FOLLOW_ACCOUNT:-amkyaw.dev1}"},
     {"type": "plain_text", "name": "AUTH_POST_ACCOUNT", "text": "${AUTH_POST_ACCOUNT:-amkyaw.dev1}"},
