@@ -368,7 +368,7 @@ class _CopyRow extends StatelessWidget {
           await Clipboard.setData(ClipboardData(text: copyValue));
           if (!context.mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('$copyValue copied'), duration: const Duration(seconds: 1)),
+            const SnackBar(content: Text('Copied'), duration: Duration(seconds: 1)),
           );
         },
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),

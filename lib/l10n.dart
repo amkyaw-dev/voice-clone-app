@@ -67,8 +67,8 @@ const Map<String, Map<String, String>> kStrings = {
     'settings.appAbout': 'App about',
     'settings.adminName': 'Aung Myo Kyaw',
     'settings.dev': 'AmkyawDev',
-    'settings.telegram': '@amkyawdev (Telegram)',
-    'settings.tiktok': '@amkyaw.dev1 (TikTok)',
+    'settings.telegram': 'Telegram',
+    'settings.tiktok': 'TikTok',
   },
   'my': {
     'app.name': 'Amkyaw AI Studio',
@@ -137,7 +137,7 @@ const Map<String, Map<String, String>> kStrings = {
     'settings.appAbout': 'App about',
     'settings.adminName': 'Aung Myo Kyaw',
     'settings.dev': 'AmkyawDev',
-    'settings.telegram': '@amkyawdev (Telegram)',
-    'settings.tiktok': '@amkyaw.dev1 (TikTok)',
+    'settings.telegram': 'Telegram',
+    'settings.tiktok': 'TikTok',
   },
 };
