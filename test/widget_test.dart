@@ -62,6 +62,7 @@ void main() {
     final StudioState state = StudioState()
       ..onboarded = true
       ..permissionsDone = true
+      ..authed = true
       ..settingsAsRoot = true;
 
     await tester.pumpWidget(StudioApp(state: state));

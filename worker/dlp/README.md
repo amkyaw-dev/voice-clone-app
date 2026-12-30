@@ -6,13 +6,16 @@ Deployed at https://dlp.burme.workers.dev from `worker.js` (no build step).
 |---|---|---|
 | `GET /health` | none | `{ok, service, version}` |
 | `POST /telegram/webhook` | `X-Telegram-Bot-Api-Secret-Token` | Bot webhook: link in → video back in chat |
+| `GET /api/auth/verify?post=&key=` | `key` | Auth page check: Post ID from the link, post author must be `@amkyaw.dev` |
 | `GET /api/resolve?url=&key=` | `key` | Link → title/author/media list |
 | `GET /api/download?url=&key=` | `key` | Resolve + fetch + stream the video (single request) |
 | `GET /api/media?u=&key=` | `key` | Proxy any allowed media URL (Range aware) |
 | `GET /api/inbox?key=` | `key` | Jobs the bot resolved, newest first |
 | `POST /api/inbox/ack?key=` | `key` | `{ "ids": [...] }` — drop pulled jobs |
 
-Bindings (worker secrets): `API_KEY`, `TG_TOKEN`, `TG_SECRET`.
+Bindings: `API_KEY`, `TG_TOKEN`, `TG_SECRET`, `AUTH_POST_IDS` (comma-separated
+allowlist of Post IDs accepted by the Auth page; empty = any post by
+`@amkyaw.dev`).
 
 How it works:
 

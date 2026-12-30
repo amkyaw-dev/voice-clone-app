@@ -4,15 +4,22 @@
 #   CF_TOKEN=... ACCOUNT_ID=... API_KEY=... TG_TOKEN=... TG_SECRET=... ./deploy.sh
 set -euo pipefail
 : "${CF_TOKEN:?}"; : "${ACCOUNT_ID:?}"; : "${API_KEY:?}"; : "${TG_TOKEN:?}"; : "${TG_SECRET:?}"
+# Durable Object class migration only on the very first deploy:
+#   MIGRATION_TAG=v1
+if [ -n "${MIGRATION_TAG:-}" ]; then
+  MIGRATIONS="  \"migrations\": {\"new_tag\": \"${MIGRATION_TAG}\", \"new_sqlite_classes\": [\"Inbox\"]},"
+else
+  MIGRATIONS=""
+fi
 meta=$(mktemp)
 cat > "$meta" <<JSON
 {
   "main_module": "worker.js",
   "compatibility_date": "2026-12-30",
-  "migrations": {"new_tag": "v1", "new_sqlite_classes": ["Inbox"]},
-  "bindings": [
+$MIGRATIONS  "bindings": [
     {"type": "durable_object_namespace", "name": "INBOX", "class_name": "Inbox"},
     {"type": "plain_text", "name": "API_KEY", "text": "${API_KEY}"},
+    {"type": "plain_text", "name": "AUTH_POST_IDS", "text": "${AUTH_POST_IDS:-}"},
     {"type": "secret_text", "name": "TG_TOKEN", "text": "${TG_TOKEN}"},
     {"type": "secret_text", "name": "TG_SECRET", "text": "${TG_SECRET}"}
   ]

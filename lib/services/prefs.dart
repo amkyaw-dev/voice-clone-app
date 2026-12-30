@@ -22,6 +22,14 @@ class StudioPrefs {
   bool get grayMode => _prefs.getBool('grayMode') ?? false;
   set grayMode(bool v) => _prefs.setBool('grayMode', v);
 
+  bool get authed => _prefs.getBool('authed') ?? false;
+  set authed(bool v) => _prefs.setBool('authed', v);
+
+  String? get authToken => _prefs.getString('authToken');
+
+  set authToken(String? v) =>
+      v == null ? _prefs.remove('authToken') : _prefs.setString('authToken', v);
+
   /// Bot job ids the app already downloaded.
   Set<String> get botSeen => (_prefs.getStringList('botSeen') ?? <String>[]).toSet();
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'pages/auth_page.dart';
 import 'pages/clone_page.dart';
 import 'pages/downloader_page.dart';
 import 'pages/home_page.dart';
@@ -56,7 +57,14 @@ class _StudioAppState extends State<StudioApp> {
     final String screen = Uri.base.queryParameters['screen'] ?? '';
     final int? tab = screens[screen];
     if (screen == 'onboarding') {
-      // Deep link straight to the start of the flow: Get Started -> Permissions -> Home.
+      // Deep link straight to the start of the flow: Get Started -> Permissions -> Auth -> Home.
+    } else if (screen == 'auth') {
+      _state.permissionsDone = true;
+      _state.notificationsGranted = true;
+      _state.storageGranted = true;
+      _state.microphoneGranted = true;
+      _state.onboarded = true;
+      _state.authed = false;
     } else if (tab != null) {
       // Deep links are a demo aid: they jump straight past the gate.
       _state.permissionsDone = true;
@@ -64,6 +72,7 @@ class _StudioAppState extends State<StudioApp> {
       _state.storageGranted = true;
       _state.microphoneGranted = true;
       _state.onboarded = true;
+      _state.authed = true;
       _state.tab = tab;
       _shownTab = tab;
       _state.settingsAsRoot = screen == 'settings';
@@ -111,6 +120,7 @@ class _StudioAppState extends State<StudioApp> {
         builder: (context, _) {
           if (!_state.onboarded) return OnboardingPage(state: _state);
           if (!_state.permissionsDone) return PermissionGatePage(state: _state);
+          if (!_state.authed) return AuthPage(state: _state);
           if (_state.settingsAsRoot) {
             return _PhoneShell(child: SettingsPage(state: _state));
           }

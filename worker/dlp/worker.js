@@ -3,6 +3,7 @@
 // Download engine + Telegram bot bridge.
 //   GET  /health                     public
 //   POST /telegram/webhook           Telegram bot (link -> download -> send back)
+//   GET  /api/auth/verify?post=&key=  follow + post check for the Auth page
 //   GET  /api/resolve?url=&key=      link -> media info
 //   GET  /api/media?u=&key=          streamed media proxy (Range aware)
 //   GET  /api/inbox?key=             jobs the bot resolved (newest first)
@@ -29,6 +30,9 @@ const MEDIA_HOSTS = [
 
 const MOBILE_UA =
   'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
+
+const AUTH_FOLLOW_ACCOUNT = 'amkyaw.dev1';
+const AUTH_POST_ACCOUNT = 'amkyaw.dev';
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -95,6 +99,7 @@ async function tikwmTikTok(link) {
     id: `${d.id || ''}`,
     title: d.title || 'TikTok video',
     author: d.author?.nickname || d.author?.unique_id || '',
+    authorId: d.author?.unique_id || '',
     duration: d.duration || 0,
     cover: absolute(d.cover) || '',
     media: [
@@ -129,6 +134,7 @@ function parseTikTokScope(rawJson) {
     id,
     title: item.desc || 'TikTok video',
     author: item.author?.nickname || item.author?.uniqueId || '',
+    authorId: item.author?.uniqueId || '',
     duration: video.duration || 0,
     cover: video.cover || video.originCover || '',
     media: [
@@ -461,6 +467,111 @@ async function handleDownload(url) {
   return new Response(media.bytes, { status: 200, headers });
 }
 
+const postIdFrom = (input) => {
+  const raw = (input || '').trim();
+  if (/^\d{6,}$/.test(raw)) return raw;
+  const match = raw.match(/\/(?:video|photo)\/(\d{6,})/) || raw.match(/[?&]item_id=(\d{6,})/);
+  return match ? match[1] : null;
+};
+
+async function signToken(secret, payload) {
+  const enc = new TextEncoder();
+  const body = btoa(payload).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+  const key = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(secret || 'dlp'),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(body));
+  const hex = [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return `${body}.${hex.slice(0, 32)}`;
+}
+
+/** Follow account must exist; the post must belong to @amkyaw.dev (and to the
+ * configured post id allowlist when AUTH_POST_IDS is set). */
+async function handleAuthVerify(url, env) {
+  const input = url.searchParams.get('post') || '';
+  const postId = postIdFrom(input);
+  if (!postId) {
+    return json({ ok: false, error: 'Post link မှ Post ID ကို မဖတ်နိုင်ပါ။' }, 400);
+  }
+
+  const allowed = `${env.AUTH_POST_IDS || ''}`
+    .split(',')
+    .map((v) => v.trim())
+    .filter(Boolean);
+  if (allowed.length && !allowed.includes(postId)) {
+    return json({ ok: false, error: 'ဒီ Post ID က စာရင်းထဲမှာ မရှိပါ။' }, 403);
+  }
+
+  const postUrl = `https://www.tiktok.com/@${AUTH_POST_ACCOUNT}/video/${postId}`;
+  let info = null;
+  try {
+    info = (await scrapeTikTok(postUrl)) || (await scrapeEmbed(postUrl));
+  } catch {
+    info = null;
+  }
+
+  let authorId = (info?.authorId || '').toLowerCase();
+  let title = info?.title || '';
+  let cover = info?.cover || '';
+  if (!authorId) {
+    try {
+      const meta = await fetch(
+        `https://www.tiktok.com/oembed?url=${encodeURIComponent(postUrl)}`,
+        { headers: { 'user-agent': UA } },
+      );
+      if (meta.ok) {
+        const body = await meta.json();
+        title = body.title || title;
+        const handle = `${body.author_url || ''}`.split('@').pop() || '';
+        authorId = handle.toLowerCase();
+      }
+    } catch {
+      // fall through to the failure below
+    }
+  }
+  if (!authorId) {
+    return json({ ok: false, error: 'Post ကို မစစ်နိုင်ပါ။ နောက်မှ ပြန်စမ်းပါ။' }, 502);
+  }
+  if (authorId !== AUTH_POST_ACCOUNT) {
+    return json(
+      { ok: false, error: `ဒီ post က @${AUTH_POST_ACCOUNT} ရဲ့ post မဟုတ်ပါ (@${authorId})။` },
+      403,
+    );
+  }
+
+  let followOk = true;
+  try {
+    const res = await fetch(
+      `https://www.tiktok.com/oembed?url=${encodeURIComponent(
+        `https://www.tiktok.com/@${AUTH_FOLLOW_ACCOUNT}`,
+      )}`,
+      { headers: { 'user-agent': UA } },
+    );
+    followOk = res.ok;
+  } catch {
+    followOk = false;
+  }
+
+  const now = Date.now();
+  const token = await signToken(env.API_KEY, `${postId}:${now}`);
+  return json({
+    ok: true,
+    verified: true,
+    postId,
+    author: `@${authorId}`,
+    title,
+    cover,
+    followAccount: AUTH_FOLLOW_ACCOUNT,
+    followExists: followOk,
+    issuedAt: now,
+    token,
+  });
+}
+
 async function handleResolve(url) {
   const link = (url.searchParams.get('url') || '').trim();
   if (!link) return json({ ok: false, error: 'url required' }, 400);
@@ -540,6 +651,7 @@ export default {
     if (!authed(request, url, env)) {
       return json({ ok: false, error: 'unauthorized' }, 401);
     }
+    if (url.pathname === '/api/auth/verify') return handleAuthVerify(url, env);
     if (url.pathname === '/api/resolve') return handleResolve(url);
     if (url.pathname === '/api/media') return handleMedia(url);
     if (url.pathname === '/api/download') return handleDownload(url);

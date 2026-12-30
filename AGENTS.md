@@ -33,6 +33,10 @@
   `DlpService.download()`), and `StudioState.pullBotJobs()` in `lib/state.dart`
   pulls bot jobs into the output folder. Pulled ids are remembered in
   `StudioPrefs.botSeen`.
+- Auth gate: after Permissions the app shows `lib/pages/auth_page.dart`
+  (follow `@amkyaw.dev1`, paste a post link from `@amkyaw.dev` →
+  `GET /api/auth/verify` on the dlp worker → Thank You animation → Login →
+  `StudioState.completeAuth(token)` sets `authed`). Deep link: `?screen=auth`.
 - Bottom nav: `lib/widgets/animated_bottom_nav.dart` (notch painter + floating
   ant badge, easeOutBack slide) wrapped by `StudioBottomNav` in `theme.dart`.
   Ant mark: `lib/widgets/ant_mark.dart` (also used to render the launcher icons

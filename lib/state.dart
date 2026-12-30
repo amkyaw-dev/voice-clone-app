@@ -71,6 +71,7 @@ class StudioState extends ChangeNotifier {
     if (p != null) {
       onboarded = p.onboarded;
       permissionsDone = p.permissionsDone;
+    authed = p.authed;
       lang = p.lang;
       grayMode = p.grayMode;
     }
@@ -81,6 +82,9 @@ class StudioState extends ChangeNotifier {
 
   int tab = 0;
   bool onboarded = false;
+
+  /// TikTok follow + post verification (see pages/auth_page.dart).
+  bool authed = false;
 
   // Preferences
   String lang = 'en';
@@ -134,6 +138,13 @@ class StudioState extends ChangeNotifier {
 
   bool get allPermissionsGranted =>
       notificationsGranted && storageGranted && microphoneGranted;
+
+  void completeAuth(String token) {
+    authed = true;
+    prefs?.authed = true;
+    prefs?.authToken = token;
+    notifyListeners();
+  }
 
   void finishPermissions() {
     if (!allPermissionsGranted) return;
