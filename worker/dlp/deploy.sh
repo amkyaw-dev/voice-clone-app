@@ -20,6 +20,8 @@ $MIGRATIONS  "bindings": [
     {"type": "durable_object_namespace", "name": "INBOX", "class_name": "Inbox"},
     {"type": "plain_text", "name": "API_KEY", "text": "${API_KEY}"},
     {"type": "plain_text", "name": "AUTH_POST_IDS", "text": "${AUTH_POST_IDS:-}"},
+    {"type": "plain_text", "name": "AUTH_FOLLOW_ACCOUNT", "text": "${AUTH_FOLLOW_ACCOUNT:-amkyaw.dev1}"},
+    {"type": "plain_text", "name": "AUTH_POST_ACCOUNT", "text": "${AUTH_POST_ACCOUNT:-amkyaw.dev}"},
     {"type": "secret_text", "name": "TG_TOKEN", "text": "${TG_TOKEN}"},
     {"type": "secret_text", "name": "TG_SECRET", "text": "${TG_SECRET}"}
   ]

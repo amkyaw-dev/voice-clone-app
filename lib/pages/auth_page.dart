@@ -36,6 +36,14 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
   AuthResult? _result;
 
   @override
+  void initState() {
+    super.initState();
+    AuthService.loadConfig().then((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
   void dispose() {
     _link.dispose();
     _thanks.dispose();
@@ -144,7 +152,7 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
         const SizedBox(height: 26),
         _StepCard(
           index: 1,
-          title: 'Follow @${AuthService.followAccount} on TikTok',
+          title: 'Follow @${AuthService.followAccount} on TikTok (ACC)',
           hint: 'TikTok မှာ @${AuthService.followAccount} ကို follow လုပ်ပါ။',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -180,7 +188,7 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
         const SizedBox(height: 14),
         _StepCard(
           index: 2,
-          title: 'Paste a post link from @${AuthService.postAccount}',
+          title: 'Paste a post link from @${AuthService.postAccount} (Admin ACC)',
           hint: '@${AuthService.postAccount} ရဲ့ post ကို Copy ယူပြီး ဒီအောက်မှာ ထည့်ပါ။',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

@@ -48,6 +48,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
 
     expect(find.text('Auth'), findsOneWidget);
+    expect(find.textContaining('(ACC)'), findsOneWidget);
+    expect(find.textContaining('(Admin ACC)'), findsOneWidget);
     expect(find.text('Thank You!'), findsNothing);
 
     await tester.tap(find.text('Continue'));

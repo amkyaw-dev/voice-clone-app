@@ -24,15 +24,53 @@ class AuthResult {
   final bool followExists;
 }
 
+/// Accounts + Post ID allowlist served by the worker (`/api/auth/config`),
+/// so the owner can change them without shipping a new app build.
+class AuthConfig {
+  const AuthConfig({
+    this.followAccount = 'amkyaw.dev1',
+    this.postAccount = 'amkyaw.dev',
+    this.postIds = const <String>[],
+  });
+
+  final String followAccount;
+  final String postAccount;
+  final List<String> postIds;
+}
+
 /// Worker-side Auth check: the user follows [followAccount], then pastes a
 /// post link from [postAccount]; the worker extracts the Post ID and verifies
 /// the post really belongs to that account.
 class AuthService {
-  static const String followAccount = 'amkyaw.dev1';
-  static const String postAccount = 'amkyaw.dev';
+  static AuthConfig config = const AuthConfig();
+
+  static String get followAccount => config.followAccount;
+  static String get postAccount => config.postAccount;
 
   static String get followLink => 'https://www.tiktok.com/@$followAccount';
   static String get postProfileLink => 'https://www.tiktok.com/@$postAccount';
+
+  static Future<AuthConfig> loadConfig() async {
+    try {
+      final http.Response res = await http
+          .get(Uri.parse('${DlpService.base}/api/auth/config?key=${DlpService.key}'))
+          .timeout(const Duration(seconds: 20));
+      final Map<String, dynamic> body =
+          (jsonDecode(res.body) as Map).cast<String, dynamic>();
+      if (body['ok'] == true) {
+        config = AuthConfig(
+          followAccount: '${body['followAccount'] ?? config.followAccount}',
+          postAccount: '${body['postAccount'] ?? config.postAccount}',
+          postIds: ((body['postIds'] as List<dynamic>?) ?? <dynamic>[])
+              .map((dynamic v) => '$v')
+              .toList(),
+        );
+      }
+    } catch (_) {
+      // Keep the built-in defaults when the worker is unreachable.
+    }
+    return config;
+  }
 
   /// Pulls the numeric TikTok Post ID out of a pasted link (or the id itself).
   static String? postIdFromLink(String input) {

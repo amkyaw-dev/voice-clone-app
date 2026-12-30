@@ -3,6 +3,7 @@
 // Download engine + Telegram bot bridge.
 //   GET  /health                     public
 //   POST /telegram/webhook           Telegram bot (link -> download -> send back)
+//   GET  /api/auth/config?key=        Auth page accounts (follow + post owner)
 //   GET  /api/auth/verify?post=&key=  follow + post check for the Auth page
 //   GET  /api/resolve?url=&key=      link -> media info
 //   GET  /api/media?u=&key=          streamed media proxy (Range aware)
@@ -31,8 +32,9 @@ const MEDIA_HOSTS = [
 const MOBILE_UA =
   'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
 
-const AUTH_FOLLOW_ACCOUNT = 'amkyaw.dev1';
-const AUTH_POST_ACCOUNT = 'amkyaw.dev';
+// Auth page accounts (overridable per deployment: AUTH_FOLLOW_ACCOUNT / AUTH_POST_ACCOUNT)
+const authFollowAccount = (env) => `${env.AUTH_FOLLOW_ACCOUNT || 'amkyaw.dev1'}`.trim().toLowerCase().replace(/^@/, '');
+const authPostAccount = (env) => `${env.AUTH_POST_ACCOUNT || 'amkyaw.dev'}`.trim().toLowerCase().replace(/^@/, '');
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -489,8 +491,22 @@ async function signToken(secret, payload) {
   return `${body}.${hex.slice(0, 32)}`;
 }
 
-/** Follow account must exist; the post must belong to @amkyaw.dev (and to the
- * configured post id allowlist when AUTH_POST_IDS is set). */
+/** Accounts + allowlist the Auth page should show (no app update needed). */
+function handleAuthConfig(env) {
+  const allowed = `${env.AUTH_POST_IDS || ''}`
+    .split(',')
+    .map((v) => v.trim())
+    .filter(Boolean);
+  return json({
+    ok: true,
+    followAccount: authFollowAccount(env),
+    postAccount: authPostAccount(env),
+    postIds: allowed,
+  });
+}
+
+/** Follow account must exist; the post must belong to the post account (and to
+ * the configured post id allowlist when AUTH_POST_IDS is set). */
 async function handleAuthVerify(url, env) {
   const input = url.searchParams.get('post') || '';
   const postId = postIdFrom(input);
@@ -506,7 +522,9 @@ async function handleAuthVerify(url, env) {
     return json({ ok: false, error: 'ဒီ Post ID က စာရင်းထဲမှာ မရှိပါ။' }, 403);
   }
 
-  const postUrl = `https://www.tiktok.com/@${AUTH_POST_ACCOUNT}/video/${postId}`;
+  const postAccount = authPostAccount(env);
+  const followAccount = authFollowAccount(env);
+  const postUrl = `https://www.tiktok.com/@${postAccount}/video/${postId}`;
   let info = null;
   try {
     info = (await scrapeTikTok(postUrl)) || (await scrapeEmbed(postUrl));
@@ -536,9 +554,9 @@ async function handleAuthVerify(url, env) {
   if (!authorId) {
     return json({ ok: false, error: 'Post ကို မစစ်နိုင်ပါ။ နောက်မှ ပြန်စမ်းပါ။' }, 502);
   }
-  if (authorId !== AUTH_POST_ACCOUNT) {
+  if (authorId !== postAccount) {
     return json(
-      { ok: false, error: `ဒီ post က @${AUTH_POST_ACCOUNT} ရဲ့ post မဟုတ်ပါ (@${authorId})။` },
+      { ok: false, error: `ဒီ post က @${postAccount} ရဲ့ post မဟုတ်ပါ (@${authorId})။` },
       403,
     );
   }
@@ -547,7 +565,7 @@ async function handleAuthVerify(url, env) {
   try {
     const res = await fetch(
       `https://www.tiktok.com/oembed?url=${encodeURIComponent(
-        `https://www.tiktok.com/@${AUTH_FOLLOW_ACCOUNT}`,
+        `https://www.tiktok.com/@${followAccount}`,
       )}`,
       { headers: { 'user-agent': UA } },
     );
@@ -565,7 +583,7 @@ async function handleAuthVerify(url, env) {
     author: `@${authorId}`,
     title,
     cover,
-    followAccount: AUTH_FOLLOW_ACCOUNT,
+    followAccount: followAccount,
     followExists: followOk,
     issuedAt: now,
     token,
@@ -651,6 +669,7 @@ export default {
     if (!authed(request, url, env)) {
       return json({ ok: false, error: 'unauthorized' }, 401);
     }
+    if (url.pathname === '/api/auth/config') return handleAuthConfig(env);
     if (url.pathname === '/api/auth/verify') return handleAuthVerify(url, env);
     if (url.pathname === '/api/resolve') return handleResolve(url);
     if (url.pathname === '/api/media') return handleMedia(url);
