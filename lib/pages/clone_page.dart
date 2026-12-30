@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../state.dart';
 import '../theme.dart';
+import 'models_page.dart';
 
 class ClonePage extends StatefulWidget {
   const ClonePage({super.key, required this.state});
@@ -97,6 +98,56 @@ class _ClonePageState extends State<ClonePage> {
             RoundIconButton(icon: Icons.more_horiz_rounded, onTap: _menu),
           ],
         ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: StudioCard(
+            padding: const EdgeInsets.fromLTRB(16, 6, 8, 14),
+            radius: 26,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Base voice (Myanmar TTS)',
+                    style: TextStyle(fontSize: 12, color: C.muted)),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final String voice
+                        in state.currentTtsModel.voices)
+                      GestureDetector(
+                        onTap: () => state.setVoice(voice),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          curve: Curves.easeOutCubic,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 9),
+                          decoration: BoxDecoration(
+                            color: state.ttsVoice == voice
+                                ? C.text
+                                : C.card,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: C.stroke),
+                          ),
+                          child: Text(
+                            voice,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: state.ttsVoice == voice
+                                  ? C.card
+                                  : C.text,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: StudioCard(
@@ -240,6 +291,28 @@ class _ClonePageState extends State<ClonePage> {
                 backgroundColor: C.cardHigh,
                 color: C.ocean,
               ),
+            ),
+          ),
+        if (state.cloneNeedsModel)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => ModelsPage(
+                            state: state, engine: 'Voice Clone'),
+                      ),
+                    ),
+                    icon: const Icon(Icons.download_rounded, size: 18),
+                    label: const Text(
+                        'OpenVoice model မထည့်ရသေးပါ — Download လုပ်ရန်',
+                        style: TextStyle(fontSize: 13)),
+                  ),
+                ),
+              ],
             ),
           ),
         Padding(

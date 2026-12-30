@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:myanmar_voice_studio/services/downloader.dart';
 import 'package:myanmar_voice_studio/services/subtitles.dart';
 
 void main() {
@@ -36,9 +35,5 @@ void main() {
     final String srt = vttToSrt(vtt);
     expect(srt, contains('1\n00:00:01,000 --> 00:00:02,500\nHello world'));
     expect(srt, contains('2\n00:00:03,250 --> 00:00:04,000\nSecond line'));
-  });
-
-  test('downloader is enabled on native builds', () {
-    expect(Downloader.isSupported, isTrue);
   });
 }

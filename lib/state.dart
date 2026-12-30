@@ -1,5 +1,10 @@
 import 'dart:async';
-import 'dart:io' show File;
+import 'dart:convert';
+import 'dart:io' show File, HttpClient, HttpClientRequest, HttpClientResponse;
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
@@ -8,7 +13,6 @@ import 'package:record/record.dart';
 import 'l10n.dart';
 import 'permissions.dart';
 import 'services/dlp_service.dart';
-import 'services/downloader.dart';
 import 'services/ffmpeg_service.dart';
 import 'services/file_store.dart';
 import 'services/media_picker.dart';
@@ -17,7 +21,8 @@ import 'services/model_store.dart';
 import 'services/prefs.dart';
 import 'services/subtitles.dart';
 import 'services/pronunciation.dart';
-import 'services/tts_service.dart';
+import 'services/render_service.dart';
+import 'services/tts_service.dart' as device_tts;
 
 /// One downloadable model package shown in Settings.
 class ModelPack {
@@ -56,7 +61,8 @@ class TtsModel {
 const List<TtsModel> kTtsModels = [
   TtsModel('Nara Mini v1', 'Kokoro ONNX · Apache 2.0',
       ['Shoon', 'Thazin', 'Ko Banyar', 'Htet Myat']),
-  TtsModel('Myanmar TTS', 'StableTTS · CC0', ['Default']),
+  TtsModel('Myanmar TTS', 'StableTTS · CC0',
+      ['Pa Pa', 'Oo Chit', 'Pan Pan']),
 ];
 
 final List<ModelPack> kModelPacks = [
@@ -85,17 +91,11 @@ final List<ModelPack> kModelPacks = [
       subtitle: 'Myanmar + English voice (ONNX)',
       sizeLabel: '190 MB'),
   ModelPack(
-      id: 'myanmar_tts',
-      engineId: 'Myanmar TTS',
-      title: 'Myanmar TTS',
-      subtitle: 'StableTTS + Vocos vocoder (CC0)',
-      sizeLabel: '120 MB'),
-  ModelPack(
       id: 'openvoice',
       engineId: 'Voice Clone',
-      title: 'OpenVoice',
-      subtitle: 'Converter + EN base speaker',
-      sizeLabel: '292 MB'),
+      title: 'OpenVoice · Tone Converter',
+      subtitle: 'ONNX converter for voice cloning on-device',
+      sizeLabel: '125 MB'),
 ];
 
 /// App-wide state: navigation, onboarding and the live studio inputs.
@@ -259,7 +259,7 @@ class StudioState extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Downloader (yt-dlp engine, YouTube + TikTok)
+  // Downloader (server-side: the Telegram bot / worker downloads)
   int platform = 0; // 0 TikTok, 1 YouTube
   String videoUrl = '';
   String resolution = '720p';
@@ -298,6 +298,8 @@ class StudioState extends ChangeNotifier {
   String? generatedPath;
   String? ttsError;
   String? ttsNote;
+  bool ttsNeedsVoice = false;
+  bool ttsNeedsModel = false;
   String? uploadedName;
   String? uploadedKind;
 
@@ -314,6 +316,7 @@ class StudioState extends ChangeNotifier {
   String? clonePath;
   String? cloneError;
   String? cloneNote;
+  bool cloneNeedsModel = false;
 
   // HTML to MP4
   int renderSource = 0; // 0 HTML Code, 1 URL Import
@@ -322,8 +325,10 @@ class StudioState extends ChangeNotifier {
   String renderResolution = '1080 × 1920';
   int renderFps = 30;
   int renderSeconds = 70;
+  int renderAudioSource = 1; // 0 none, 1 generated voice, 2 clone voice
   bool rendering = false;
   bool rendered = false;
+  String? renderPath;
   String? renderError;
   String? renderNote;
 
@@ -575,7 +580,7 @@ class StudioState extends ChangeNotifier {
     _recorder?.dispose();
     _playerOrNull?.dispose();
     try {
-      stopSpeaking();
+      device_tts.stopSpeaking();
     } catch (_) {}
     super.dispose();
   }
@@ -620,6 +625,11 @@ class StudioState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setRenderAudioSource(int v) {
+    renderAudioSource = v;
+    notifyListeners();
+  }
+
   String? htmlFileName;
 
   /// Media picker -> load a local `.html` design into the HTML source tab.
@@ -633,7 +643,8 @@ class StudioState extends ChangeNotifier {
     return true;
   }
 
-  /// Reads the video title/author/duration through yt-dlp.
+  /// Reads the video title/author/duration from the worker — the phone never
+  /// runs yt-dlp; the Telegram bot / worker resolves and downloads.
   Future<void> probeVideo() async {
     if (videoUrl.trim().isEmpty || probing) return;
     probing = true;
@@ -641,11 +652,13 @@ class StudioState extends ChangeNotifier {
     downloadStatus = 'Reading video info…';
     notifyListeners();
     try {
-      final MediaInfo info = await Downloader.probe(platform, videoUrl.trim());
+      final DlpMediaInfo info = await DlpService.resolve(videoUrl.trim());
       downloadTitle = info.title;
       downloadAuthor = info.author;
-      downloadThumbnail = info.thumbnailUrl;
-      downloadDuration = _formatDuration(info.duration);
+      downloadThumbnail = info.cover;
+      downloadDuration = info.duration > 0
+          ? _formatDuration(Duration(seconds: info.duration))
+          : null;
     } catch (e) {
       downloadError = '$e';
     } finally {
@@ -655,6 +668,9 @@ class StudioState extends ChangeNotifier {
     }
   }
 
+  /// Download button: the link goes to the worker / Telegram bot, which
+  /// downloads it server-side (yt-dlp on the phone does not work) and streams
+  /// the finished file back to the app.
   Future<void> runDownload() async {
     if (videoUrl.trim().isEmpty || downloading) return;
     downloading = true;
@@ -664,31 +680,45 @@ class StudioState extends ChangeNotifier {
     downloadPath = null;
     subtitlePath = null;
     downloadNote = null;
-    downloadStatus = 'Starting…';
+    downloadStatus = 'Bot ကို ပို့နေသည်…';
     notifyListeners();
     try {
-      final DownloadResult result = await Downloader.download(
-        DownloadRequest(
-          platform: platform,
-          url: videoUrl.trim(),
-          resolution: resolution,
-          container: container,
-        ),
+      final bool audioOnly = container == 'MP3' || resolution == 'Audio only';
+      final String quality = audioOnly ? '' : resolution.replaceAll('p', '');
+      final String ext = audioOnly ? (platform == 0 ? 'mp3' : 'm4a') : 'mp4';
+      final String name = 'ANT_${platform == 0 ? 'TikTok' : 'YouTube'}_'
+          '${DateTime.now().millisecondsSinceEpoch}.$ext';
+      downloadStatus = 'Bot က server မှာ download လုပ်နေသည်…';
+      notifyListeners();
+      String path = await DlpService.download(
+        videoUrl.trim(),
+        fileName: name,
+        quality: quality,
+        audio: audioOnly,
         onProgress: (double p) {
           downloadProgress = p;
           notifyListeners();
         },
-        onStatus: (String status) {
-          downloadStatus = status;
-          notifyListeners();
-        },
       );
+      if (audioOnly && path.endsWith('.m4a')) {
+        final String mp3 = path.replaceFirst(RegExp(r'\.m4a$'), '.mp3');
+        final FfmpegResult conv = await FfmpegService.run(<String>[
+          '-y',
+          '-i',
+          path,
+          '-vn',
+          '-c:a',
+          'libmp3lame',
+          '-q:a',
+          '2',
+          mp3,
+        ]);
+        if (conv.ok) path = mp3;
+      }
       downloaded = true;
-      downloadTitle = result.title;
-      downloadAuthor = result.author;
-      downloadPath = result.filePath;
-      subtitlePath = result.subtitlePath;
-      downloadNote = result.note;
+      downloadPath = path;
+      downloadProgress = 1;
+      downloadNote = 'Telegram Bot က download လုပ်ပြီး app ဆီ ပို့ပေးထားသည်';
     } catch (e) {
       downloadError = '$e';
     } finally {
@@ -779,6 +809,8 @@ class StudioState extends ChangeNotifier {
     generatedPath = null;
     ttsError = null;
     ttsNote = null;
+    ttsNeedsVoice = false;
+    ttsNeedsModel = false;
     notifyListeners();
     try {
       await stopAudio();
@@ -789,7 +821,7 @@ class StudioState extends ChangeNotifier {
       }
       generateProgress = 0.6;
       notifyListeners();
-      final TtsResult res = await synthesizeSpeech(
+      final device_tts.TtsResult res = await device_tts.synthesizeSpeech(
         text: text,
         voice: ttsVoice,
         speed: speed,
@@ -797,11 +829,13 @@ class StudioState extends ChangeNotifier {
       );
       if (res.error != null) {
         ttsError = res.error;
+        ttsNeedsVoice = res.missingVoice;
+        ttsNeedsModel = res.missingModel;
       } else if (res.path != null) {
         generatedPath = res.path;
         await refreshOutputs();
       } else {
-        ttsNote = 'Spoken with the device voice.';
+        ttsNote = 'Spoken with the on-device voice.';
       }
     } catch (e) {
       ttsError = '$e';
@@ -827,21 +861,40 @@ class StudioState extends ChangeNotifier {
   /// Language runs of [ttsSpokenText], used to show the voice split.
   List<SpeechSegment> get ttsSegments => speechSegments(ttsSpokenText);
 
-  /// Live device-TTS preview of the current text (no file written).
+  /// Live preview: synthesises the current text and plays it on the fly.
   Future<void> previewVoice() async {
     final String text = ttsText.trim();
     if (text.isEmpty) return;
     await stopAudio();
-    final TtsResult res =
-        await speakText(text: text, voice: ttsVoice, speed: speed);
+    final device_tts.TtsResult res =
+        await device_tts.speakText(text: text, voice: ttsVoice, speed: speed);
     if (res.error != null) {
       ttsError = res.error;
+      ttsNeedsVoice = res.missingVoice;
+      ttsNeedsModel = res.missingModel;
       notifyListeners();
+    } else if (res.path != null && !kIsWeb) {
+      await playAudio(res.path!);
     }
   }
 
-  /// Synthesises a sample from the reference audio using the device voice.
-  /// Real OpenVoice cloning needs the server model, which is not bundled.
+  /// Opens Android's Text-to-speech settings so the Burmese voice can be
+  /// installed, then re-checks what the phone actually has.
+  Future<void> openTtsSettings() async => device_tts.openTtsSettings();
+
+  /// Clears the missing-voice error once the phone has a Burmese voice.
+  Future<bool> recheckTtsVoice() async {
+    final bool ok = await device_tts.hasTtsLanguage('my');
+    if (ok) {
+      ttsNeedsVoice = false;
+      ttsError = null;
+      notifyListeners();
+    }
+    return ok;
+  }
+
+  /// Voice clone: the on-device Nara voice first speaks [cloneText], then the
+  /// OpenVoice ONNX converter re-sings it in the reference clip's voice.
   Future<void> runClone() async {
     if (cloning) return;
     final String text = cloneText.trim();
@@ -862,6 +915,7 @@ class StudioState extends ChangeNotifier {
     clonePath = null;
     cloneError = null;
     cloneNote = null;
+    cloneNeedsModel = false;
     notifyListeners();
     try {
       await stopAudio();
@@ -872,20 +926,24 @@ class StudioState extends ChangeNotifier {
       }
       cloneProgress = 0.7;
       notifyListeners();
-      final TtsResult res = await synthesizeSpeech(
+      final device_tts.TtsResult res = await device_tts.cloneVoice(
         text: text,
-        voice: 'Default',
+        voice: ttsVoice,
         speed: speed,
+        refPath: refAudioPath!,
         outPath: out,
       );
       if (res.error != null) {
         cloneError = res.error;
-      } else {
+        cloneNeedsModel = res.missingModel;
+      } else if (res.path != null) {
         clonePath = res.path;
         cloned = true;
         cloneNote =
-            'Device voice sample — OpenVoice cloning requires the server model.';
+            'Myanmar TTS (Nara) + OpenVoice ဖြင့် ဖုန်းပေါ်တွင် ဖန်တီးပြီးပါပြီ။';
         await refreshOutputs();
+      } else {
+        cloneError = 'Voice clone returned no audio file.';
       }
     } catch (e) {
       cloneError = '$e';
@@ -896,13 +954,13 @@ class StudioState extends ChangeNotifier {
     }
   }
 
-  /// HTML -> MP4 needs a server renderer; the app reports that instead of
-  /// pretending to render.
-  Future<void> runRender() async {
+  /// HTML → MP4 renderer: the HTML preview is captured to a PNG slide and the
+  /// on-device FFmpeg loops it to an MP4, mixing in the chosen soundtrack.
+  Future<void> runRender(
+    BuildContext context,
+    GlobalKey previewKey,
+  ) async {
     if (rendering) return;
-    rendered = false;
-    renderError = null;
-    renderNote = null;
     final bool hasSource = renderSource == 0
         ? htmlCode.trim().isNotEmpty
         : renderUrl.trim().isNotEmpty;
@@ -911,9 +969,101 @@ class StudioState extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    renderError = 'HTML → MP4 render engine is not available on-device yet. '
-        'A server renderer (headless browser + FFmpeg) is required.';
+    rendering = true;
+    rendered = false;
+    renderPath = null;
+    renderError = null;
+    renderNote = null;
     notifyListeners();
+    try {
+      await stopAudio();
+      if (kIsWeb) {
+        renderError = 'HTML → MP4 is not available in the browser build.';
+        return;
+      }
+      if (renderSource == 1) {
+        final String? fetched = await _fetchHtml(renderUrl);
+        if (fetched == null) {
+          renderError = 'URL မှ HTML ရယူ၍မရပါ။';
+          return;
+        }
+        htmlCode = fetched;
+      }
+      final RenderObject? ro = previewKey.currentContext?.findRenderObject();
+      if (ro == null || ro is! RenderRepaintBoundary) {
+        renderError = 'Preview did not build yet — try again.';
+        return;
+      }
+      final List<String> parts =
+          renderResolution.replaceAll(' ', '').split('×');
+      final int outW = int.tryParse(parts.first) ?? 1080;
+      final int outH = parts.length > 1
+          ? (int.tryParse(parts[1]) ?? 1920)
+          : outW * 16 ~/ 9;
+      final Size logical = ro.size;
+      final double pixelRatio = logical.width > 0
+          ? (outW / logical.width)
+          : 3.0;
+      final ui.Image image =
+          await ro.toImage(pixelRatio: pixelRatio);
+      final ByteData? png =
+          await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      if (png == null) {
+        renderError = 'Could not capture the HTML preview.';
+        return;
+      }
+      String? audio;
+      switch (renderAudioSource) {
+        case 2:
+          audio = clonePath;
+        case 1:
+          audio = generatedPath;
+      }
+      if (renderAudioSource != 0 && audio == null) {
+        renderNote = 'Soundtrack audio မရှိသေးသောကြောင့် silent ဖြင့် render မည်။';
+      }
+      final String dir = await outputDirectory();
+      final String out =
+          '$dir/render_${DateTime.now().millisecondsSinceEpoch}.mp4';
+      final RenderResult res = await renderToFile(
+        framePng: png.buffer.asUint8List(),
+        width: outW,
+        height: outH,
+        fps: renderFps,
+        seconds: renderSeconds,
+        audioPath: (renderAudioSource != 0 && audio != null) ? audio : null,
+        outPath: out,
+      );
+      if (res.error != null) {
+        renderError = res.error;
+      } else {
+        renderPath = res.path;
+        rendered = true;
+        renderNote = 'Render ပြီးပါပြီ — MP4 အသင့်ဖြစ်ပါပြီ။';
+        await refreshOutputs();
+      }
+    } catch (e) {
+      renderError = '$e';
+    } finally {
+      rendering = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String?> _fetchHtml(String url) async {
+    final HttpClient client = HttpClient();
+    try {
+      final HttpClientRequest req = await client.getUrl(Uri.parse(url));
+      final HttpClientResponse res = await req.close();
+      if (res.statusCode != 200) return null;
+      final Uint8List bytes = await consolidateHttpClientResponseBytes(res);
+      return utf8.decode(bytes, allowMalformed: true);
+    } catch (_) {
+      return null;
+    } finally {
+      client.close();
+    }
   }
 
   /// Re-reads the app output folder (Home -> Recent Projects).

@@ -42,8 +42,22 @@ Future<TtsResult> synthesizeSpeech({
 }) =>
     speakText(text: text, voice: voice, speed: speed);
 
+/// Voice cloning needs on-device ONNX models; not available in the browser.
+Future<TtsResult> cloneVoice({
+  required String text,
+  required String voice,
+  required String speed,
+  required String refPath,
+  required String outPath,
+}) async =>
+    const TtsResult(error: 'Voice clone requires the on-device engine.');
+
 Future<void> stopSpeaking() async {
   try {
     html.window.speechSynthesis?.cancel();
   } catch (_) {}
 }
+
+Future<bool> hasLanguage(String lang) async => true;
+
+Future<void> openSettings() async {}

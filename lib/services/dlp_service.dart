@@ -47,6 +47,37 @@ class DlpJob {
   }
 }
 
+/// Video metadata the worker resolved for a link (probe).
+class DlpMediaInfo {
+  const DlpMediaInfo({
+    required this.platform,
+    required this.id,
+    required this.title,
+    required this.author,
+    required this.cover,
+    required this.duration,
+    required this.hasMedia,
+  });
+
+  factory DlpMediaInfo.fromJson(Map<String, dynamic> json) => DlpMediaInfo(
+        platform: '${json['platform'] ?? ''}',
+        id: '${json['id'] ?? ''}',
+        title: '${json['title'] ?? 'Untitled'}',
+        author: '${json['author'] ?? ''}',
+        cover: '${json['cover'] ?? ''}',
+        duration: (json['duration'] as num?)?.toInt() ?? 0,
+        hasMedia: ((json['media'] as List<dynamic>?) ?? <dynamic>[]).isNotEmpty,
+      );
+
+  final String platform;
+  final String id;
+  final String title;
+  final String author;
+  final String cover;
+  final int duration;
+  final bool hasMedia;
+}
+
 class DlpException implements Exception {
   const DlpException(this.message);
   final String message;
@@ -109,8 +140,35 @@ class DlpService {
   /// Server-side download: the worker resolves the link and streams the video
   /// in a single request (TikTok's own CDN URLs are IP-bound, so the app
   /// cannot fetch them directly).
-  static String downloadUrl(String link) =>
-      '$base/api/download?url=${Uri.encodeComponent(link)}&key=$key';
+  static String downloadUrl(
+    String link, {
+    String? quality,
+    bool audio = false,
+  }) {
+    final StringBuffer url = StringBuffer(
+        '$base/api/download?url=${Uri.encodeComponent(link)}&key=$key');
+    if (quality != null && quality.isNotEmpty) {
+      url.write('&q=${Uri.encodeComponent(quality)}');
+    }
+    if (audio) url.write('&audio=1');
+    return url.toString();
+  }
+
+  /// Title / author / cover / duration for [link], resolved on the worker.
+  static Future<DlpMediaInfo> resolve(String link) async {
+    final http.Response res = await workerGet(Uri.parse(
+        '$base/api/resolve?url=${Uri.encodeComponent(link)}&key=$key'));
+    Map<String, dynamic> body = <String, dynamic>{};
+    try {
+      body = (jsonDecode(res.body) as Map).cast<String, dynamic>();
+    } catch (_) {
+      // Non-JSON body (worker/downstream failure).
+    }
+    if (res.statusCode != 200 || body['ok'] != true) {
+      throw DlpException('${body['error'] ?? 'Bot service ${res.statusCode}'}');
+    }
+    return DlpMediaInfo.fromJson(body);
+  }
 
   static Future<List<DlpJob>> inbox() async {
     final http.Response res =
@@ -145,11 +203,18 @@ class DlpService {
     }
   }
 
-  /// Downloads [link] through the worker and reports progress in 0..1.
+  /// Downloads [link] through the worker (the Telegram bot side) and reports
+  /// progress in 0..1. The phone never runs yt-dlp itself.
   static Future<String> download(
     String link, {
     required String fileName,
+    String? quality,
+    bool audio = false,
     void Function(double progress)? onProgress,
   }) =>
-      dlpDownload(link, fileName: fileName, onProgress: onProgress);
+      dlpDownload(
+        downloadUrl(link, quality: quality, audio: audio),
+        fileName: fileName,
+        onProgress: onProgress,
+      );
 }

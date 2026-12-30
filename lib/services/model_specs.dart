@@ -82,14 +82,11 @@ const Map<String, ModelPackSpec> kModelPackSpecs = <String, ModelPackSpec>{
   ),
   'openvoice': ModelPackSpec(
     id: 'openvoice',
-    repo: 'myshell-ai/OpenVoice',
+    repo: 'seasonstudio/openvoice_tone_clone_onnx',
     files: <ModelFileSpec>[
-      ModelFileSpec('checkpoints/converter/checkpoint.pth', 131327338),
-      ModelFileSpec('checkpoints/converter/config.json', 850),
-      ModelFileSpec('checkpoints/base_speakers/EN/checkpoint.pth', 160467309),
-      ModelFileSpec('checkpoints/base_speakers/EN/config.json', 1974),
-      ModelFileSpec('checkpoints/base_speakers/EN/en_default_se.pth', 1789),
-      ModelFileSpec('checkpoints/base_speakers/EN/en_style_se.pth', 1783),
+      ModelFileSpec('tone_clone_model.onnx', 127891564),
+      ModelFileSpec('tone_color_extract_model.onnx', 3257992),
+      ModelFileSpec('configuration.json', 877),
     ],
   ),
 };

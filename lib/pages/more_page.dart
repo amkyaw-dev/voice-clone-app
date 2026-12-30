@@ -69,7 +69,7 @@ class _MorePageState extends State<MorePage> {
               'Nara Mini v1 (Apache 2.0) · Myanmar TTS (CC0) · OpenVoice\n\n'
               'Video download — TikTok / YouTube link ထည့်ပြီး Download နှိပ်ပါ။ '
               'ဖိုင်များ Home → Recent Projects မှာ ဝင်ကြည့်နိုင်ပါသည်။\n\n'
-              'Text to speech — device TTS engine ဖြင့် WAV ဖိုင်ထုတ်ပြီး နားထောင်နိုင်ပါသည်။',
+              'Text to speech — Nara Mini v1 on-device engine ဖြင့် WAV ဖိုင်ထုတ်ပြီး နားထောင်နိုင်ပါသည်။',
         ),
       ),
       _Entry(
@@ -219,8 +219,13 @@ class AboutPage extends StatelessWidget {
               Center(
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(24),
-                  child:
-                      Image.asset('assets/ant_icon.png', width: 88, height: 88),
+                  child: Image.asset(
+                    'assets/ant_icon.png',
+                    width: 88,
+                    height: 88,
+                    color: Colors.white,
+                    colorBlendMode: BlendMode.srcIn,
+                  ),
                 ),
               ),
               const SizedBox(height: 14),
@@ -247,10 +252,10 @@ class AboutPage extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(
                       'Video Downloader — TikTok & YouTube\n'
-                      'Text to Speech — device TTS engine\n'
+                      'Text to Speech — Nara Mini v1 on-device engine\n'
                       'Voice Clone — reference audio + voice sample\n'
                       'Model Weights — HuggingFace download\n'
-                      'HTML to MP4 — settings only (server renderer pending)',
+                      'HTML to MP4 — on-device FFmpeg render studio',
                       style: TextStyle(
                           fontSize: 12.5, color: C.muted, height: 1.7),
                     ),

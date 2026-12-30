@@ -1,10 +1,11 @@
 import 'dlp_download_io.dart' if (dart.library.html) 'dlp_download_web.dart'
     as impl;
 
-/// Downloads [link] through the DLP worker into the app's output folder.
+/// Streams a worker download URL (`/api/download?...`) into the app's output
+/// folder — the file is fetched and downloaded by the Telegram bot/worker.
 Future<String> dlpDownload(
-  String link, {
+  String url, {
   required String fileName,
   void Function(double progress)? onProgress,
 }) =>
-    impl.dlpDownload(link, fileName: fileName, onProgress: onProgress);
+    impl.dlpDownload(url, fileName: fileName, onProgress: onProgress);

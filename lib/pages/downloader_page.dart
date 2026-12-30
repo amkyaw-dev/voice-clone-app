@@ -269,13 +269,13 @@ class _DownloaderPageState extends State<DownloaderPage> {
             children: [
               PillDropdown<String>(
                 value: state.resolution,
-                items: const ['720p', '1080p', '480p', 'Audio only'],
+                items: const ['1080p', '720p', '480p', 'Audio only'],
                 onChanged: state.setResolution,
               ),
               const SizedBox(width: 10),
               PillDropdown<String>(
                 value: state.container,
-                items: const ['MP4', 'MP3', 'SRT', 'TXT'],
+                items: const ['MP4', 'MP3'],
                 onChanged: state.setContainer,
               ),
             ],

@@ -8,15 +8,15 @@ import 'dlp_service.dart';
 import 'file_store.dart';
 
 Future<String> dlpDownload(
-  String link, {
+  String url, {
   required String fileName,
   void Function(double progress)? onProgress,
 }) async {
   final http.Client client = http.Client();
   IOSink? sink;
   try {
-    final http.StreamedResponse res = await client
-        .send(http.Request('GET', Uri.parse(DlpService.downloadUrl(link))));
+    final http.StreamedResponse res =
+        await client.send(http.Request('GET', Uri.parse(url)));
     if (res.statusCode != 200) {
       final String body = await res.stream.bytesToString();
       String message = 'Worker ${res.statusCode}';

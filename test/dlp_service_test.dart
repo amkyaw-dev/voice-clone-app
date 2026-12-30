@@ -39,4 +39,32 @@ void main() {
     expect(url, contains('key=${DlpService.key}'));
     expect(DlpService.botLink, 'https://t.me/AmkyawDev_Bot');
   });
+
+  test('download url carries the quality / audio choice', () {
+    final String url = DlpService.downloadUrl(
+      'https://youtu.be/dQw4w9WgXcQ',
+      quality: '720',
+      audio: true,
+    );
+    expect(url, contains('&q=720'));
+    expect(url, contains('&audio=1'));
+  });
+
+  test('parses resolved media info', () {
+    final DlpMediaInfo info = DlpMediaInfo.fromJson(<String, dynamic>{
+      'platform': 'youtube',
+      'id': 'dQw4w9WgXcQ',
+      'title': 'Video title',
+      'author': 'Channel',
+      'cover': 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hq.jpg',
+      'duration': 213,
+      'media': <dynamic>[
+        <String, dynamic>{'label': '720p'},
+      ],
+    });
+    expect(info.platform, 'youtube');
+    expect(info.title, 'Video title');
+    expect(info.duration, 213);
+    expect(info.hasMedia, isTrue);
+  });
 }

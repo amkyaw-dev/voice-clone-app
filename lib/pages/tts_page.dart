@@ -4,6 +4,7 @@ import '../services/pronunciation.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../tutorial.dart';
+import 'models_page.dart';
 import 'recents_page.dart';
 
 class TtsPage extends StatefulWidget {
@@ -413,6 +414,27 @@ class _TtsPageState extends State<TtsPage> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             child: Text(state.ttsError!,
                 style: const TextStyle(fontSize: 12, color: Color(0xFFFF6B6B))),
+          ),
+        if (state.ttsNeedsModel)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            ModelsPage(state: state, engine: 'Nara Mini v1'),
+                      ),
+                    ),
+                    icon: const Icon(Icons.download_rounded, size: 18),
+                    label: const Text('Model မထည့်ရသေးပါ — Download လုပ်ရန်',
+                        style: TextStyle(fontSize: 13)),
+                  ),
+                ),
+              ],
+            ),
           ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),

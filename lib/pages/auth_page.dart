@@ -151,7 +151,12 @@ class _AuthPageState extends State<AuthPage>
               ],
             ),
             child: ClipOval(
-                child: Image.asset('assets/ant_icon.png', fit: BoxFit.cover)),
+                child: Image.asset(
+              'assets/ant_icon.png',
+              fit: BoxFit.cover,
+              color: Colors.white,
+              colorBlendMode: BlendMode.srcIn,
+            )),
           ),
         ),
         const SizedBox(height: 18),
@@ -325,7 +330,12 @@ class _AuthPageState extends State<AuthPage>
                 ],
               ),
               child: ClipOval(
-                  child: Image.asset('assets/ant_icon.png', fit: BoxFit.cover)),
+                  child: Image.asset(
+                'assets/ant_icon.png',
+                fit: BoxFit.cover,
+                color: Colors.white,
+                colorBlendMode: BlendMode.srcIn,
+              )),
             ),
           ),
         ),

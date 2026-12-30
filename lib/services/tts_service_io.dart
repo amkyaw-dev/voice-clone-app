@@ -1,112 +1,83 @@
 import 'dart:io';
+import 'dart:typed_data';
 
-import 'package:flutter_tts/flutter_tts.dart';
+import 'package:english_phonemizer/english_phonemizer.dart' as en;
+import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 
-import 'ffmpeg_service.dart';
+import 'model_specs.dart';
+import 'model_store.dart';
+import 'nara/nara_dsp.dart';
+import 'nara/nara_g2p.dart';
+import 'nara/nara_openvoice.dart';
+import 'nara/nara_tts.dart';
 import 'pronunciation.dart';
 import 'tts_service.dart';
 
-final FlutterTts _tts = FlutterTts();
+const MethodChannel _system = MethodChannel('amkyaw/system');
 
-/// Voice chips shown in the UI, mapped onto the device engine's real voices.
-const List<String> kVoiceOrder = <String>[
-  'Shoon',
-  'Thazin',
-  'Ko Banyar',
-  'Htet Myat',
-  'Default',
-];
+/// Voice chip -> downloadable Nara Mini v1 pack id. The Myanmar TTS voice
+/// chips (Pa Pa, Oo Chit, Pan Pan) are backed by the closest Nara voices so
+/// that every picker produces real speech on-device.
+const Map<String, String> _voicePack = <String, String>{
+  'Pa Pa': 'nara_shoon',
+  'Oo Chit': 'nara_thazin',
+  'Pan Pan': 'nara_ko_banyar',
+  'Shoon': 'nara_shoon',
+  'Thazin': 'nara_thazin',
+  'Ko Banyar': 'nara_ko_banyar',
+  'Htet Myat': 'nara_htet_myat',
+};
 
-double _rate(String speed) {
-  final double parsed = double.tryParse(speed.replaceAll('x', '')) ?? 1.0;
-  return parsed.clamp(0.4, 2.0);
+NaraLexicon? _lexicon;
+en.EnglishPhonemizer? _englishPhonemizer;
+
+Future<NaraLexicon> _loadLexicon() async {
+  final NaraLexicon? cached = _lexicon;
+  if (cached != null) return cached;
+  final String lexTsv =
+      await rootBundle.loadString('assets/nara/lexicon_exceptions.tsv');
+  final String minedTsv =
+      await rootBundle.loadString('assets/nara/mined_rules.tsv');
+  final NaraLexicon lex = NaraLexicon.parse(lexTsv, minedTsv);
+  _lexicon = lex;
+  return lex;
 }
 
-String _localeFor(String lang) => lang == 'my' ? 'my-MM' : 'en-US';
-
-Future<List<Map<String, String>>> _voicesFor(String lang) async {
-  try {
-    final dynamic raw = await _tts.getVoices;
-    if (raw is! List) return const <Map<String, String>>[];
-    final String prefix = lang.substring(0, 2).toLowerCase();
-    final List<Map<String, String>> matches = <Map<String, String>>[];
-    for (final dynamic entry in raw) {
-      if (entry is! Map) continue;
-      final Map<String, String> voice = entry.map(
-        (Object? k, Object? v) => MapEntry<String, String>('$k', '$v'),
-      );
-      final String locale =
-          (voice['locale'] ?? voice['language'] ?? '').toLowerCase();
-      if (locale.startsWith(prefix)) matches.add(voice);
-    }
-    matches.sort((Map<String, String> a, Map<String, String> b) =>
-        '${a['name']}'.compareTo('${b['name']}'));
-    return matches;
-  } catch (_) {
-    return const <Map<String, String>>[];
+Future<String Function(String)> _englishG2P() async {
+  final en.EnglishPhonemizer? cached = _englishPhonemizer;
+  if (cached != null) return (String latin) => cached(latin).phonemes;
+  Future<Uint8List> read(String name) async {
+    final ByteData data = await rootBundle
+        .load('packages/english_phonemizer/data/$name');
+    return Uint8List.sublistView(data);
   }
+
+  final en.PhonemizerData data = (
+    gold: await read('gold.txt'),
+    silver: await read('silver.txt'),
+    cmu: await read('cmu.txt'),
+    tagger: await read('tagger.bin'),
+    speller: await read('speller.bin'),
+  );
+  final en.EnglishPhonemizer phonemizer = en.EnglishPhonemizer(data);
+  _englishPhonemizer = phonemizer;
+  return (String latin) => phonemizer(latin).phonemes;
 }
 
-Future<void> _configure(String lang, String voice, String speed) async {
-  final String locale = _localeFor(lang);
-  final dynamic available = await _tts.isLanguageAvailable(locale);
-  if (available == false || available == 0) {
-    throw 'TTS language $locale is not installed on this device. '
-        'Install Google Speech Services in Settings > Text-to-speech.';
-  }
-  await _tts.setLanguage(locale);
-  await _tts.setSpeechRate(_rate(speed));
-  final List<Map<String, String>> voices = await _voicesFor(locale);
-  if (voices.isNotEmpty) {
-    final int slot = kVoiceOrder.indexOf(voice);
-    await _tts.setVoice(voices[(slot < 0 ? 0 : slot) % voices.length]);
-  }
+/// The pack folder when [voice]'s Nara weights are installed, else null.
+Future<String?> _installedNaraDir(String voice) async {
+  final String? packId = _voicePack[voice];
+  if (packId == null) return null;
+  final ModelPackSpec? spec = kModelPackSpecs[packId];
+  if (spec == null) return null;
+  if (!await isModelPackInstalled(spec)) return null;
+  return modelPackPath(spec);
 }
 
-Future<TtsResult> _synthesizeOne({
-  required String text,
-  required String lang,
-  required String voice,
-  required String speed,
-  required String outPath,
-}) async {
-  try {
-    await _configure(lang, voice, speed);
-    final File out = File(outPath);
-    if (await out.exists()) await out.delete();
-    await _tts.awaitSynthCompletion(true);
-    final dynamic res = await _tts.synthesizeToFile(text, outPath, true);
-    if (res == 1 && await out.exists() && await out.length() > 0) {
-      return TtsResult(path: outPath);
-    }
-    return const TtsResult(
-      error: 'Device TTS could not write the audio file. '
-          'Check Settings > Text-to-speech on the phone.',
-    );
-  } catch (e) {
-    return TtsResult(error: '$e');
-  }
-}
-
-/// Joins WAV parts with FFmpeg; the two languages can run at different sample
-/// rates, so the parts are re-encoded instead of stream-copied.
-Future<bool> _joinParts(List<String> parts, String outPath) async {
-  final List<String> args = <String>['-y'];
-  for (final String part in parts) {
-    args.addAll(<String>['-i', part]);
-  }
-  final String labels =
-      List<String>.generate(parts.length, (int i) => '[$i:a]').join();
-  args.addAll(<String>[
-    '-filter_complex',
-    '${labels}concat=n=${parts.length}:v=0:a=1[out]',
-    '-map',
-    '[out]',
-    outPath,
-  ]);
-  final FfmpegResult result = await FfmpegService.run(args);
-  return result.ok && await File(outPath).exists();
-}
+String _missingModelMessage(String voice) =>
+    '$voice (Nara Mini v1) model ကို မထည့်ရသေးပါ။ Models မှာ '
+    'Download လုပ်ပြီးမှ အသံထုတ်ပါ။';
 
 Future<TtsResult> synthesizeSpeech({
   required String text,
@@ -116,75 +87,126 @@ Future<TtsResult> synthesizeSpeech({
 }) async {
   final String spoken = speechText(text);
   if (spoken.isEmpty) return const TtsResult(error: 'No text to read.');
-  final List<SpeechSegment> segments = speechSegments(spoken);
-  final Set<String> langs = segments.map((SpeechSegment s) => s.lang).toSet();
-
-  if (langs.length <= 1) {
-    final String lang = langs.isEmpty ? 'en' : langs.first;
-    return _synthesizeOne(
+  final String? dir = await _installedNaraDir(voice);
+  if (dir == null) {
+    return TtsResult(error: _missingModelMessage(voice), missingModel: true);
+  }
+  try {
+    final NaraLexicon lex = await _loadLexicon();
+    final String Function(String) english = await _englishG2P();
+    await naraSynthesizeToFile(
+      modelDir: dir,
+      voiceId: _voicePack[voice] ?? voice,
       text: spoken,
-      lang: lang,
-      voice: voice,
-      speed: speed,
+      lexicon: lex,
+      englishG2P: english,
       outPath: outPath,
     );
-  }
-
-  final String dir = File(outPath).parent.path;
-  final String stamp = '${DateTime.now().microsecondsSinceEpoch}';
-  final List<String> parts = <String>[];
-  try {
-    for (int i = 0; i < segments.length; i++) {
-      final String part = '$dir/.seg_${stamp}_$i.wav';
-      final TtsResult res = await _synthesizeOne(
-        text: segments[i].text,
-        lang: segments[i].lang,
-        voice: voice,
-        speed: speed,
-        outPath: part,
-      );
-      if (!res.ok) return res;
-      parts.add(part);
-    }
-    if (parts.length == 1) {
-      await File(parts.first).rename(outPath);
+    if (File(outPath).existsSync() && File(outPath).lengthSync() > 0) {
       return TtsResult(path: outPath);
     }
-    if (await _joinParts(parts, outPath)) return TtsResult(path: outPath);
-    return const TtsResult(
-      error: 'Could not join the Burmese and English audio parts.',
-    );
+    return const TtsResult(error: 'On-device TTS did not write an audio file.');
   } catch (e) {
     return TtsResult(error: '$e');
-  } finally {
-    for (final String part in parts) {
-      final File f = File(part);
-      if (await f.exists()) await f.delete();
-    }
   }
 }
 
+/// Preview without keeping a file: synthesises into a temp WAV (path in the
+/// result) so the caller can play it.
 Future<TtsResult> speakText({
   required String text,
   required String voice,
   required String speed,
 }) async {
+  final Directory tmp = await getTemporaryDirectory();
+  final String out = '${tmp.path}/preview_${DateTime.now().microsecondsSinceEpoch}.wav';
+  return synthesizeSpeech(
+    text: text,
+    voice: voice,
+    speed: speed,
+    outPath: out,
+  );
+}
+
+/// Voice-clone implementation: speak [text] with the on-device Nara voice,
+/// then re-sing that speech in the reference clip's voice via the OpenVoice
+/// ONNX converter (tone-clone model + tone-color extract model).
+Future<TtsResult> cloneVoice({
+  required String text,
+  required String voice,
+  required String speed,
+  required String refPath,
+  required String outPath,
+}) async {
+  const String packId = 'openvoice';
+  final ModelPackSpec? ovSpec = kModelPackSpecs[packId];
+  if (ovSpec == null) return const TtsResult(error: 'OpenVoice pack missing');
+  if (!await isModelPackInstalled(ovSpec)) {
+    return const TtsResult(
+      error: 'OpenVoice (Voice Clone) model ကို မထည့်ရသေးပါ။ '
+          'Models မှာ Download လုပ်ပါ။',
+      missingModel: true,
+    );
+  }
   final String spoken = speechText(text);
   if (spoken.isEmpty) return const TtsResult(error: 'No text to read.');
+  final String? naraDir = await _installedNaraDir(voice);
+  if (naraDir == null) {
+    return TtsResult(
+      error: _missingModelMessage(voice),
+      missingModel: true,
+    );
+  }
+  if (!File(refPath).existsSync()) {
+    return const TtsResult(error: 'Reference audio ဖိုင်မရှိပါ။');
+  }
   try {
-    await _tts.awaitSpeakCompletion(true);
-    for (final SpeechSegment segment in speechSegments(spoken)) {
-      await _configure(segment.lang, voice, speed);
-      await _tts.speak(segment.text);
+    final Directory tmp = await getTemporaryDirectory();
+    final String sourcePath =
+        '${tmp.path}/clone_src_${DateTime.now().microsecondsSinceEpoch}.wav';
+    final NaraLexicon lex = await _loadLexicon();
+    final String Function(String) english = await _englishG2P();
+    await naraSynthesizeToFile(
+      modelDir: naraDir,
+      voiceId: _voicePack[voice] ?? voice,
+      text: spoken,
+      lexicon: lex,
+      englishG2P: english,
+      outPath: sourcePath,
+    );
+    if (!File(sourcePath).existsSync() || File(sourcePath).lengthSync() == 0) {
+      return const TtsResult(error: 'Nara TTS did not produce the source audio.');
     }
-    return const TtsResult(spoken: true);
+    final (samples: Float32List src, rate: int srcRate) =
+        decodeWav16(File(sourcePath).readAsBytesSync());
+    final (samples: Float32List ref, rate: int refRate) =
+        decodeWav16(File(refPath).readAsBytesSync());
+    final String packDir = await modelPackPath(ovSpec);
+    final Uint8List wav = await openVoiceCloneWav(
+      extractModelPath: '$packDir/tone_color_extract_model.onnx',
+      cloneModelPath: '$packDir/tone_clone_model.onnx',
+      sourceAudio: src,
+      sourceRate: srcRate,
+      refAudio: ref,
+      refRate: refRate,
+    );
+    await File(outPath).writeAsBytes(wav, flush: true);
+    if (File(outPath).lengthSync() > 0) return TtsResult(path: outPath);
+    return const TtsResult(error: 'Voice clone did not write an audio file.');
   } catch (e) {
     return TtsResult(error: '$e');
   }
 }
 
-Future<void> stopSpeaking() async {
+Future<void> stopSpeaking() async {}
+
+Future<bool> hasLanguage(String lang) async {
+  // On-device TTS does not use Android's system voices any more.
+  return true;
+}
+
+Future<void> openSettings() async {
   try {
-    await _tts.stop();
+    await _system.invokeMethod<void>('ttsSettings');
   } catch (_) {}
 }

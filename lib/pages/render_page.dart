@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/html_snippet.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets/ant_background.dart';
@@ -15,6 +16,7 @@ class RenderPage extends StatefulWidget {
 class _RenderPageState extends State<RenderPage> {
   late final TextEditingController _url =
       TextEditingController(text: widget.state.renderUrl);
+  final GlobalKey _previewKey = GlobalKey();
 
   @override
   void dispose() {
@@ -247,6 +249,55 @@ class _RenderPageState extends State<RenderPage> {
                       ),
                     ),
                   const SizedBox(height: 14),
+                  RepaintBoundary(
+                    key: _previewKey,
+                    child: _SlidePreview(
+                      html: state.htmlCode,
+                      emptyHint: state.renderSource == 1
+                          ? state.renderUrl.trim().isEmpty
+                              ? 'URL ထည့်ပြီး render လုပ်ပါ'
+                              : 'URL Import — loading…'
+                          : 'HTML မထည့်ရသေးပါ',
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  StudioCard(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 8, 12),
+                    radius: 22,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Soundtrack',
+                            style:
+                                TextStyle(fontSize: 12, color: C.muted)),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          children: <Widget>[
+                            _Chip(
+                              label: 'Silent',
+                              active: state.renderAudioSource == 0,
+                              onTap: () =>
+                                  state.setRenderAudioSource(0),
+                            ),
+                            _Chip(
+                              label: 'Generated Voice',
+                              active: state.renderAudioSource == 1,
+                              onTap: () =>
+                                  state.setRenderAudioSource(1),
+                            ),
+                            _Chip(
+                              label: 'Clone Voice',
+                              active: state.renderAudioSource == 2,
+                              onTap: () =>
+                                  state.setRenderAudioSource(2),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
                   Row(
                     children: [
                       Expanded(
@@ -269,18 +320,63 @@ class _RenderPageState extends State<RenderPage> {
                     ],
                   ),
                   const SizedBox(height: 18),
+                  if (state.rendering)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: LinearProgressIndicator(
+                          value: null,
+                          minHeight: 6,
+                          backgroundColor: C.cardHigh,
+                          color: C.ocean,
+                        ),
+                      ),
+                    ),
+                  if (state.renderNote != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        state.renderNote!,
+                        style:
+                            TextStyle(fontSize: 12, color: C.muted, height: 1.5),
+                      ),
+                    ),
                   if (state.renderError != null)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: Text(
                         state.renderError!,
                         style: TextStyle(
-                            fontSize: 12, color: C.muted, height: 1.5),
+                            fontSize: 12,
+                            color: const Color(0xFFFF6B6B),
+                            height: 1.5),
+                      ),
+                    ),
+                  if (state.rendered && state.renderPath != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Row(
+                        children: [
+                          Icon(Icons.check_circle_rounded,
+                              color: C.ocean, size: 20),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'MP4 အသင့်ဖြစ်ပါပြီ — Recent Projects တွင် ကြည့်နိုင်သည်။',
+                              style: TextStyle(
+                                  fontSize: 13, color: C.text, height: 1.4),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   PillButton(
-                    label: state.t('render.run'),
-                    onTap: state.runRender,
+                    label: state.rendering
+                        ? 'Rendering…'
+                        : state.t('render.run'),
+                    busy: state.rendering,
+                    onTap: () => state.runRender(context, _previewKey),
                   ),
                   const SizedBox(height: 12),
                 ],
@@ -375,6 +471,55 @@ class _StatCard extends StatelessWidget {
           const SizedBox(height: 2),
           Text(label, style: TextStyle(fontSize: 11, color: C.muted)),
         ],
+      ),
+    );
+  }
+}
+
+class _SlidePreview extends StatelessWidget {
+  const _SlidePreview({required this.html, required this.emptyHint});
+
+  final String html;
+  final String emptyHint;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool empty = html.trim().isEmpty;
+    return Center(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Container(
+          width: 240,
+          height: 426.7,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFF101826), Color(0xFF0A0F1A)],
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(22),
+            child: empty
+                ? Center(
+                    child: Text(
+                      emptyHint,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          fontSize: 13,
+                          color: C.muted,
+                          height: 1.5),
+                    ),
+                  )
+                : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: SizedBox(
+                      width: 196,
+                      child: HtmlSnippetView(html),
+                    ),
+                  ),
+          ),
+        ),
       ),
     );
   }

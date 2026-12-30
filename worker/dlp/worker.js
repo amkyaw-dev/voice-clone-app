@@ -190,9 +190,130 @@ async function resolveTikTok(link) {
   throw new Error(lastError?.message || 'TikTok link မှ မရပါ။ link ပြန်စစ်ပါ။');
 }
 
-async function resolveYouTube(link) {
+const YT_CLIENT = {
+  clientName: 'ANDROID',
+  clientVersion: '19.09.37',
+  androidSdkVersion: 30,
+  hl: 'en',
+  gl: 'US',
+};
+const YT_KEY = 'AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8';
+
+function youtubeVideoId(link) {
+  const match = `${link}`.match(
+    /(?:v=|\/shorts\/|\/live\/|\/embed\/|youtu\.be\/)([\w-]{11})/,
+  );
+  return match ? match[1] : '';
+}
+
+/** YouTube player response (InnerTube). Progressive mp4 only: the worker
+ *  cannot mux separate video+audio streams, so 360p/720p itags are used. */
+async function youtubePlayer(id) {
+  const res = await fetch(
+    `https://www.youtube.com/youtubei/v1/player?key=${YT_KEY}`,
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'user-agent': MOBILE_UA },
+      body: JSON.stringify({
+        context: { client: YT_CLIENT },
+        videoId: id,
+        contentCheckOk: true,
+        racyCheckOk: true,
+      }),
+    },
+  );
+  if (!res.ok) throw new Error(`YouTube ${res.status}`);
+  return res.json();
+}
+
+function youtubeMediaFromPlayer(data) {
+  const media = [];
+  const progressive = (data?.streamingData?.formats || []).filter((f) => f && f.url);
+  for (const f of progressive) {
+    const mime = f.mimeType || 'video/mp4';
+    if (!mime.startsWith('video')) continue;
+    media.push({
+      label: f.qualityLabel || `${f.height || 360}p`,
+      url: f.url,
+      size: Number(f.contentLength || 0),
+      mime: 'video/mp4',
+      height: Number(f.height || 0),
+    });
+  }
+  media.sort((a, b) => b.height - a.height);
+
+  const audio = (data?.streamingData?.adaptiveFormats || [])
+    .filter((f) => f && f.url && `${f.mimeType || ''}`.startsWith('audio/'))
+    .sort((a, b) => Number(b.bitrate || 0) - Number(a.bitrate || 0))[0];
+  if (audio) {
+    media.push({
+      label: 'Audio',
+      url: audio.url,
+      size: Number(audio.contentLength || 0),
+      mime: 'audio/mp4',
+      audio: true,
+    });
+  }
+  return media;
+}
+
+/** Piped (env.YT_API or public mirrors) as a fallback when InnerTube refuses
+ *  datacenter IPs. Piped proxies the streams, so the URLs stay fetchable. */
+const PIPED_BASES = [
+  'https://pipedapi.kavin.rocks',
+  'https://pipedapi.adminforge.de',
+  'https://pipedapi.reallyaweso.me',
+];
+
+async function pipedMedia(id, customBase) {
+  const bases = [customBase, ...PIPED_BASES].filter(Boolean);
+  for (const base of bases) {
+    try {
+      const res = await fetch(`${base}/streams/${id}`, {
+        headers: { 'user-agent': UA },
+      });
+      if (!res.ok) continue;
+      const body = await res.json();
+      const media = [];
+      for (const v of body.videoStreams || []) {
+        if (!v?.url || v.videoOnly) continue;
+        media.push({
+          label: v.quality || 'video',
+          url: v.url,
+          size: Number(v.contentLength || 0),
+          mime: v.mimeType || 'video/mp4',
+          height: Number(`${v.quality || ''}`.replace(/\D/g, '')) || 0,
+        });
+      }
+      media.sort((a, b) => b.height - a.height);
+      const audio = (body.audioStreams || [])
+        .filter((a) => a?.url)
+        .sort((a, b) => Number(b.bitrate || 0) - Number(a.bitrate || 0))[0];
+      if (audio) {
+        media.push({
+          label: 'Audio',
+          url: audio.url,
+          size: Number(audio.contentLength || 0),
+          mime: audio.mimeType || 'audio/mp4',
+          audio: true,
+        });
+      }
+      if (media.length) return media;
+    } catch {
+      /* try the next mirror */
+    }
+  }
+  return [];
+}
+
+async function resolveYouTube(link, env) {
   let title = 'YouTube video';
   let author = '';
+  let duration = 0;
+  let cover = '';
+  const id = youtubeVideoId(link);
+  let media = [];
+
   try {
     const res = await fetch(
       `https://www.youtube.com/oembed?url=${encodeURIComponent(link)}&format=json`,
@@ -202,25 +323,50 @@ async function resolveYouTube(link) {
       const meta = await res.json();
       title = meta.title || title;
       author = meta.author_name || '';
+      cover = meta.thumbnail_url || cover;
     }
   } catch {
     /* metadata only */
   }
+
+  if (id) {
+    try {
+      const player = await youtubePlayer(id);
+      const details = player?.videoDetails;
+      if (details) {
+        title = details.title || title;
+        author = details.author || author;
+        duration = Number(details.lengthSeconds || 0);
+        const thumbs = details.thumbnail?.thumbnails || [];
+        if (!cover && thumbs.length) cover = thumbs[thumbs.length - 1].url || '';
+      }
+      media = youtubeMediaFromPlayer(player);
+    } catch {
+      media = [];
+    }
+    if (!media.length) {
+      try {
+        media = await pipedMedia(id, env?.YT_API);
+      } catch {
+        media = [];
+      }
+    }
+  }
+
   return {
     platform: 'youtube',
-    id: (link.match(/[-\w]{11}(?!.*[-\w]{11})/) || [''])[0],
+    id,
     title,
     author,
-    duration: 0,
-    cover: '',
-    media: [],
-    inApp: true,
+    duration,
+    cover,
+    media,
   };
 }
 
-async function resolveLink(link) {
+async function resolveLink(link, env) {
   if (TIKTOK_RE.test(link)) return resolveTikTok(link);
-  if (YOUTUBE_RE.test(link)) return resolveYouTube(link);
+  if (YOUTUBE_RE.test(link)) return resolveYouTube(link, env);
   throw new Error('TikTok / YouTube link ကိုသာ ပို့ပါ။');
 }
 
@@ -339,7 +485,7 @@ async function telegramWebhook(request, env) {
   }
 
   try {
-    const info = await resolveLink(link);
+    const info = await resolveLink(link, env);
     const origin = new URL(request.url).origin;
     const downloadUrl = `${origin}/api/download?url=${encodeURIComponent(link)}&key=${env.API_KEY}`;
     const hasMedia = info.media.length > 0;
@@ -608,7 +754,7 @@ async function handleResolve(url) {
   const link = (url.searchParams.get('url') || '').trim();
   if (!link) return json({ ok: false, error: 'url required' }, 400);
   try {
-    const info = await resolveLink(link);
+    const info = await resolveLink(link, env);
     const origin = url.origin;
     return json({
       ok: true,
