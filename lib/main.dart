@@ -33,7 +33,7 @@ class StudioApp extends StatefulWidget {
   State<StudioApp> createState() => _StudioAppState();
 }
 
-class _StudioAppState extends State<StudioApp> {
+class _StudioAppState extends State<StudioApp> with WidgetsBindingObserver {
   late final StudioState _state =
       widget.state ?? StudioState(prefs: widget.prefs);
 
@@ -80,8 +80,18 @@ class _StudioAppState extends State<StudioApp> {
     _pages = PageController(initialPage: _shownTab);
     _gray.value = _state.grayMode;
     _state.addListener(_onStateChanged);
+    WidgetsBinding.instance.addObserver(this);
     if (screen != 'onboarding' && _state.permissionsDone) {
       _state.restorePermissions();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState lifecycle) {
+    if (lifecycle == AppLifecycleState.resumed &&
+        _state.authed &&
+        _state.permissionsDone) {
+      _state.pullBotJobs(silent: true);
     }
   }
 
@@ -100,6 +110,7 @@ class _StudioAppState extends State<StudioApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _state.removeListener(_onStateChanged);
     _pages.dispose();
     _gray.dispose();

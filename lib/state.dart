@@ -504,16 +504,20 @@ class StudioState extends ChangeNotifier {
 
   /// Downloads every video the Telegram bot resolved but the app has not seen
   /// yet (worker inbox -> /api/download stream).
-  Future<void> pullBotJobs() async {
-    if (botPulling) return;
+  /// Returns how many new videos the bot had for the app. `silent` skips the
+  /// status/error text so the UI can fetch quietly.
+  Future<int> pullBotJobs({bool silent = false}) async {
+    if (botPulling) return 0;
     botPulling = true;
     botProgress = 0;
     botError = null;
     botPath = null;
     botTitle = null;
     botPulled = 0;
-    botStatus = 'Bot ကို စစ်နေသည်…';
-    notifyListeners();
+    if (!silent) {
+      botStatus = 'Bot ကို စစ်နေသည်…';
+      notifyListeners();
+    }
     try {
       final List<DlpJob> jobs = await DlpService.inbox();
       final Set<String> seen = (prefs?.botSeen ?? <String>{}).toSet();
@@ -523,15 +527,17 @@ class StudioState extends ChangeNotifier {
           .reversed
           .toList();
       if (fresh.isEmpty) {
-        botStatus = 'Bot မှာ link အသစ် မရှိပါ။';
-        return;
+        if (!silent) botStatus = 'Bot မှာ link အသစ် မရှိပါ။';
+        return 0;
       }
       final List<String> done = <String>[];
       for (int i = 0; i < fresh.length; i++) {
         final DlpJob job = fresh[i];
         botTitle = job.title;
-        botStatus = 'Bot ကလာတဲ့ video ကို ဆွဲယူနေသည် (${i + 1}/${fresh.length})…';
-        notifyListeners();
+        if (!silent) {
+          botStatus = 'Bot ကလာတဲ့ video ကို ဆွဲယူနေသည် (${i + 1}/${fresh.length})…';
+          notifyListeners();
+        }
         final String path = await DlpService.download(
           job.url,
           fileName: job.fileName,
@@ -548,9 +554,13 @@ class StudioState extends ChangeNotifier {
       await DlpService.ack(done);
       botProgress = 1;
       botStatus = 'Bot ကနေ video ${done.length} ခု ရပြီးပါပြီ။';
+      return done.length;
     } catch (e) {
-      botError = '$e';
-      botStatus = null;
+      if (!silent) {
+        botError = '$e';
+        botStatus = null;
+      }
+      return 0;
     } finally {
       botPulling = false;
       notifyListeners();
