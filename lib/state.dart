@@ -2,7 +2,11 @@ import 'package:flutter/foundation.dart';
 
 import 'l10n.dart';
 import 'permissions.dart';
-import 'upload_model.dart';
+import 'services/downloader.dart';
+import 'services/ffmpeg_service.dart';
+import 'services/file_store.dart';
+import 'services/media_picker.dart';
+import 'services/subtitles.dart';
 
 /// One downloadable model package shown in Settings.
 class ModelPack {
@@ -82,7 +86,7 @@ class StudioState extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Downloader
+  // Downloader (yt-dlp engine, YouTube + TikTok)
   int platform = 0; // 0 TikTok, 1 YouTube
   String videoUrl = '';
   String resolution = '720p';
@@ -90,6 +94,16 @@ class StudioState extends ChangeNotifier {
   bool downloading = false;
   double downloadProgress = 0;
   bool downloaded = false;
+  bool probing = false;
+  String? downloadStatus;
+  String? downloadError;
+  String? downloadTitle;
+  String? downloadAuthor;
+  String? downloadDuration;
+  String? downloadThumbnail;
+  String? downloadPath;
+  String? subtitlePath;
+  String? downloadNote;
 
   // Text to speech
   String ttsModel = 'Nara Mini v1';
@@ -105,6 +119,10 @@ class StudioState extends ChangeNotifier {
 
   // Voice clone
   double refSeconds = 0;
+  String? refAudioName;
+  String? refAudioPath;
+  String? refAudioStatus;
+  bool refLoading = false;
   String cloneText = '';
   bool cloning = false;
   double cloneProgress = 0;
@@ -120,8 +138,24 @@ class StudioState extends ChangeNotifier {
   void go(int index) { tab = index; notifyListeners(); }
   void finishOnboarding() { onboarded = true; notifyListeners(); }
 
-  void setPlatform(int v) { platform = v; notifyListeners(); }
-  void setUrl(String v) { videoUrl = v; downloaded = false; notifyListeners(); }
+  void setPlatform(int v) {
+    platform = v;
+    downloaded = false;
+    downloadTitle = null;
+    downloadAuthor = null;
+    downloadDuration = null;
+    downloadThumbnail = null;
+    downloadError = null;
+    notifyListeners();
+  }
+
+  void setUrl(String v) {
+    videoUrl = v;
+    downloaded = false;
+    downloadError = null;
+    downloadTitle = null;
+    notifyListeners();
+  }
   void setResolution(String v) { resolution = v; notifyListeners(); }
   void setContainer(String v) { container = v; notifyListeners(); }
 
@@ -137,14 +171,24 @@ class StudioState extends ChangeNotifier {
   void setVoice(String v) { ttsVoice = v; notifyListeners(); }
   void setTtsText(String v) { ttsText = v; notifyListeners(); }
 
-  /// Loads an uploaded `.srt` (cues stripped to plain lines) or `.txt` script.
+  /// Loads a picked `.srt` / `.vtt` (cues stripped to plain lines) or `.txt`.
   void applyUpload(String name, String content) {
-    final bool isSrt = name.toLowerCase().endsWith('.srt');
-    final String text = isSrt ? srtToPlainText(content) : content.trim();
+    final String lower = name.toLowerCase();
+    final bool isSrt = lower.endsWith('.srt');
+    final bool isVtt = lower.endsWith('.vtt');
+    final String text = (isSrt || isVtt) ? srtToPlainText(content) : content.trim();
     uploadedName = name;
-    uploadedKind = isSrt ? 'srt' : 'txt';
+    uploadedKind = isVtt ? 'vtt' : (isSrt ? 'srt' : 'txt');
     ttsText = text.length > 1000 ? text.substring(0, 1000) : text;
     notifyListeners();
+  }
+
+  /// Media picker entry point used by the TTS "Upload File" button.
+  Future<bool> pickSubtitleMedia() async {
+    final PickedMedia? media = await MediaPicker.pick(MediaKind.subtitles);
+    if (media == null) return false;
+    applyUpload(media.name, await media.readText());
+    return true;
   }
 
   void clearUpload() {
@@ -156,26 +200,140 @@ class StudioState extends ChangeNotifier {
   void setSpeed(String v) { speed = v; notifyListeners(); }
   void setTtsFormat(String v) { ttsFormat = v; notifyListeners(); }
 
+  /// Media picker -> FFprobe duration -> FFmpeg 16 kHz mono WAV reference.
+  Future<void> pickReferenceAudio() async {
+    if (refLoading) return;
+    final PickedMedia? media = await MediaPicker.pick(MediaKind.audio);
+    if (media == null) return;
+    refLoading = true;
+    refAudioName = media.name;
+    refAudioStatus = 'Reading audio…';
+    notifyListeners();
+    try {
+      final String? path = media.path;
+      if (path == null) {
+        refAudioStatus = 'This audio cannot be read on this platform.';
+      } else {
+        final double? seconds = await FfmpegService.durationSeconds(path);
+        refSeconds = seconds ?? refSeconds;
+        final String dir = await outputDirectory();
+        final String out =
+            '$dir/reference_${DateTime.now().millisecondsSinceEpoch}.wav';
+        final FfmpegResult result = await FfmpegService.run(<String>[
+          '-y',
+          '-i',
+          path,
+          '-ac',
+          '1',
+          '-ar',
+          '16000',
+          '-c:a',
+          'pcm_s16le',
+          out,
+        ]);
+        if (result.ok) {
+          refAudioPath = out;
+          refAudioStatus = 'Reference ready for cloning';
+        } else {
+          refAudioStatus = 'FFmpeg could not convert this audio.';
+        }
+      }
+    } catch (e) {
+      refAudioStatus = '$e';
+    } finally {
+      refLoading = false;
+      notifyListeners();
+    }
+  }
+
   void setRefSeconds(double v) { refSeconds = v; notifyListeners(); }
   void setCloneText(String v) { cloneText = v; notifyListeners(); }
 
   void setRenderSource(int v) { renderSource = v; notifyListeners(); }
   void setHtml(String v) { htmlCode = v; notifyListeners(); }
 
+  String? htmlFileName;
+
+  /// Media picker -> load a local `.html` design into the HTML source tab.
+  Future<bool> pickHtmlFile() async {
+    final PickedMedia? media = await MediaPicker.pick(MediaKind.html);
+    if (media == null) return false;
+    htmlFileName = media.name;
+    htmlCode = await media.readText();
+    renderSource = 0;
+    notifyListeners();
+    return true;
+  }
+
+  /// Reads the video title/author/duration through yt-dlp.
+  Future<void> probeVideo() async {
+    if (videoUrl.trim().isEmpty || probing) return;
+    probing = true;
+    downloadError = null;
+    downloadStatus = 'Reading video info…';
+    notifyListeners();
+    try {
+      final MediaInfo info = await Downloader.probe(platform, videoUrl.trim());
+      downloadTitle = info.title;
+      downloadAuthor = info.author;
+      downloadThumbnail = info.thumbnailUrl;
+      downloadDuration = _formatDuration(info.duration);
+    } catch (e) {
+      downloadError = '$e';
+    } finally {
+      probing = false;
+      downloadStatus = null;
+      notifyListeners();
+    }
+  }
+
   Future<void> runDownload() async {
     if (videoUrl.trim().isEmpty || downloading) return;
     downloading = true;
     downloadProgress = 0;
     downloaded = false;
+    downloadError = null;
+    downloadPath = null;
+    subtitlePath = null;
+    downloadNote = null;
+    downloadStatus = 'Starting…';
     notifyListeners();
-    for (int i = 1; i <= 10; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 180));
-      downloadProgress = i / 10;
+    try {
+      final DownloadResult result = await Downloader.download(
+        DownloadRequest(
+          platform: platform,
+          url: videoUrl.trim(),
+          resolution: resolution,
+          container: container,
+        ),
+        onProgress: (double p) {
+          downloadProgress = p;
+          notifyListeners();
+        },
+        onStatus: (String status) {
+          downloadStatus = status;
+          notifyListeners();
+        },
+      );
+      downloaded = true;
+      downloadTitle = result.title;
+      downloadAuthor = result.author;
+      downloadPath = result.filePath;
+      subtitlePath = result.subtitlePath;
+      downloadNote = result.note;
+    } catch (e) {
+      downloadError = '$e';
+    } finally {
+      downloading = false;
+      downloadStatus = null;
       notifyListeners();
     }
-    downloading = false;
-    downloaded = true;
-    notifyListeners();
+  }
+
+  String _formatDuration(Duration d) {
+    final String m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final String s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return d.inHours > 0 ? '${d.inHours}:$m:$s' : '$m:$s';
   }
 
   Future<void> runGenerate() async {

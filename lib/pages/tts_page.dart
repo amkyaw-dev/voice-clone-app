@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../state.dart';
 import '../theme.dart';
-import '../upload_picker.dart';
 
 class TtsPage extends StatefulWidget {
   const TtsPage({super.key, required this.state});
@@ -23,9 +22,8 @@ class _TtsPageState extends State<TtsPage> {
   }
 
   Future<void> _pickFile() async {
-    final PickedText? picked = await pickTextFile(const <String>['srt', 'txt']);
-    if (picked == null) return;
-    widget.state.applyUpload(picked.name, picked.content);
+    final bool picked = await widget.state.pickSubtitleMedia();
+    if (!picked) return;
     _controller.text = widget.state.ttsText;
     setState(() {});
   }
@@ -185,7 +183,7 @@ class _TtsPageState extends State<TtsPage> {
                 ),
               ),
               const SizedBox(width: 10),
-              const Text('.srt · .txt',
+              const Text('.srt · .vtt · .txt',
                   style: TextStyle(fontSize: 12, color: C.muted)),
             ],
           ),
@@ -200,7 +198,7 @@ class _TtsPageState extends State<TtsPage> {
               child: Row(
                 children: [
                   Icon(
-                    state.uploadedKind == 'srt'
+                    state.uploadedKind == 'srt' || state.uploadedKind == 'vtt'
                         ? Icons.subtitles_rounded
                         : Icons.description_outlined,
                     size: 18,

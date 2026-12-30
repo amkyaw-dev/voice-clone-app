@@ -1,14 +1,40 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../state.dart';
 import '../theme.dart';
 
-class DownloaderPage extends StatelessWidget {
+class DownloaderPage extends StatefulWidget {
   const DownloaderPage({super.key, required this.state});
   final StudioState state;
 
   @override
+  State<DownloaderPage> createState() => _DownloaderPageState();
+}
+
+class _DownloaderPageState extends State<DownloaderPage> {
+  late final TextEditingController _url =
+      TextEditingController(text: widget.state.videoUrl);
+
+  @override
+  void dispose() {
+    _url.dispose();
+    super.dispose();
+  }
+
+  Future<void> _paste() async {
+    final ClipboardData? data = await Clipboard.getData(Clipboard.kTextPlain);
+    final String text = (data?.text ?? '').trim();
+    if (text.isEmpty) return;
+    _url.text = text;
+    widget.state.setUrl(text);
+    setState(() {});
+    await widget.state.probeVideo();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final StudioState state = widget.state;
     final bool hasUrl = state.videoUrl.trim().isNotEmpty;
     return ListView(
       padding: const EdgeInsets.only(bottom: 8),
@@ -53,7 +79,11 @@ class DownloaderPage extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: TextField(
+                    controller: _url,
                     onChanged: state.setUrl,
+                    onSubmitted: (_) => state.probeVideo(),
+                    keyboardType: TextInputType.url,
+                    textInputAction: TextInputAction.go,
                     style: const TextStyle(fontSize: 14),
                     decoration: InputDecoration(
                       hintText: state.t('downloader.hint'),
@@ -64,8 +94,9 @@ class DownloaderPage extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.content_copy_rounded, size: 18, color: C.muted),
-                  onPressed: () {},
+                  icon: const Icon(Icons.content_paste_rounded, size: 18, color: C.muted),
+                  tooltip: 'Paste link',
+                  onPressed: _paste,
                 ),
               ],
             ),
@@ -79,23 +110,44 @@ class DownloaderPage extends StatelessWidget {
             radius: 24,
             child: Row(
               children: [
-                Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Container(
-                      width: 92,
-                      height: 68,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
-                        gradient: const LinearGradient(
-                          colors: [C.oceanDeep, C.ocean],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                      ),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: SizedBox(
+                    width: 92,
+                    height: 68,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      fit: StackFit.expand,
+                      children: [
+                        if (state.downloadThumbnail != null &&
+                            state.downloadThumbnail!.isNotEmpty)
+                          Image.network(
+                            state.downloadThumbnail!,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => const DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [C.oceanDeep, C.ocean],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                              ),
+                            ),
+                          )
+                        else
+                          const DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [C.oceanDeep, C.ocean],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                            ),
+                          ),
+                        const Icon(Icons.play_circle_fill_rounded, color: C.text, size: 32),
+                      ],
                     ),
-                    const Icon(Icons.play_circle_fill_rounded, color: C.text, size: 32),
-                  ],
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -103,17 +155,24 @@ class DownloaderPage extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        hasUrl ? state.t('downloader.ready') : 'Beautiful Sunset',
+                        state.downloadTitle ??
+                            (hasUrl ? state.t('downloader.ready') : 'Beautiful Sunset'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 2),
-                      const Text('@nature_official',
-                          style: TextStyle(fontSize: 12, color: C.muted)),
-                      const SizedBox(height: 4),
-                      Text(state.downloaded ? state.t('downloader.justNow') : '00:00:30',
+                      Text(state.downloadAuthor ?? '@nature_official',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 12, color: C.muted)),
+                      const SizedBox(height: 4),
+                      Text(
+                        state.downloaded
+                            ? state.t('downloader.justNow')
+                            : (state.downloadDuration ?? '00:00:30'),
+                        style: const TextStyle(fontSize: 12, color: C.muted),
+                      ),
                     ],
                   ),
                 ),
@@ -154,7 +213,55 @@ class DownloaderPage extends StatelessWidget {
               ),
             ),
           ),
-        if (state.downloading || state.downloaded) const SizedBox(height: 12),
+        if (state.downloadStatus != null || state.probing)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(
+              state.downloadStatus ?? 'Reading video info…',
+              style: const TextStyle(fontSize: 12, color: C.muted),
+            ),
+          ),
+        if (state.downloadError != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(
+              state.downloadError!,
+              style: const TextStyle(fontSize: 12, color: Color(0xFFFF6B6B)),
+            ),
+          ),
+        if (state.downloaded && state.downloadNote != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(
+              state.downloadNote!,
+              style: const TextStyle(fontSize: 12, color: C.ocean),
+            ),
+          ),
+        if (state.downloadPath != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+            child: Text(
+              state.downloadPath!,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11, color: C.muted),
+            ),
+          ),
+        if (state.subtitlePath != null && state.subtitlePath != state.downloadPath)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Text(
+              state.subtitlePath!,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11, color: C.muted),
+            ),
+          ),
+        if (state.downloading ||
+            state.downloaded ||
+            state.downloadError != null ||
+            state.downloadStatus != null)
+          const SizedBox(height: 12),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(

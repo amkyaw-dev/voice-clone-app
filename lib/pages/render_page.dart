@@ -56,8 +56,16 @@ class RenderPage extends StatelessWidget {
                     const Icon(Icons.code_rounded, size: 18, color: C.text),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text(state.t('render.html'),
+                      child: Text(
+                          state.htmlFileName ?? state.t('render.html'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.file_open_rounded, size: 18, color: C.muted),
+                      tooltip: 'Pick HTML file',
+                      onPressed: () => state.pickHtmlFile(),
                     ),
                     const Icon(Icons.chevron_right_rounded, color: C.muted),
                   ],

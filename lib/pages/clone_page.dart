@@ -11,6 +11,13 @@ class ClonePage extends StatefulWidget {
   State<ClonePage> createState() => _ClonePageState();
 }
 
+String _duration(double seconds) {
+  final int total = seconds.round();
+  final String m = (total ~/ 60).toString().padLeft(2, '0');
+  final String s = (total % 60).toString().padLeft(2, '0');
+  return '$m:$s';
+}
+
 class _ClonePageState extends State<ClonePage> {
   late final TextEditingController _controller =
       TextEditingController(text: widget.state.cloneText);
@@ -41,11 +48,22 @@ class _ClonePageState extends State<ClonePage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(state.t('clone.ref'),
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                      Text(state.refAudioName ?? state.t('clone.ref'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 4),
-                      Text('00:00 / 00:15',
-                          style: const TextStyle(fontSize: 12, color: C.muted)),
+                      Text(
+                        '00:00 / ${_duration(state.refSeconds)}',
+                        style: const TextStyle(fontSize: 12, color: C.muted),
+                      ),
+                      if (state.refAudioStatus != null) ...[
+                        const SizedBox(height: 2),
+                        Text(state.refAudioStatus!,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 11, color: C.muted)),
+                      ],
                     ],
                   ),
                 ),
@@ -63,7 +81,7 @@ class _ClonePageState extends State<ClonePage> {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () {},
+                  onPressed: state.refLoading ? null : () => state.pickReferenceAudio(),
                   icon: const Icon(Icons.upload_rounded, size: 18),
                   label: Text(state.t('clone.upload')),
                   style: OutlinedButton.styleFrom(
@@ -78,7 +96,7 @@ class _ClonePageState extends State<ClonePage> {
               const SizedBox(width: 12),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () {},
+                  onPressed: state.refLoading ? null : () => state.pickReferenceAudio(),
                   icon: const Icon(Icons.mic_none_rounded, size: 18),
                   label: Text(state.t('clone.record')),
                   style: OutlinedButton.styleFrom(
