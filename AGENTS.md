@@ -74,6 +74,18 @@ flutter build apk --release --split-per-abi
 ```
 Avoid `ndk { abiFilters }` in app gradle: it conflicts with `--split-per-abi`.
 
+A fresh container has no JDK or Android SDK. Bootstrap:
+```bash
+sudo apt-get install -y openjdk-21-jdk-headless unzip
+mkdir -p ~/android-sdk/cmdline-tools && cd /tmp &&
+  curl -sLO https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip &&
+  unzip -q commandlinetools-linux-*.zip && mv cmdline-tools ~/android-sdk/cmdline-tools/latest
+sdkmanager --licenses && sdkmanager "platform-tools" "platforms;android-37.0" \
+  "build-tools;37.0.0" "ndk;28.2.13676358"
+```
+There is no plain `platforms;android-37` package any more; `compileSdk = 37`
+resolves to `platforms;android-37.0`. A cold first Gradle build takes ~7 min.
+
 ## Release
 - Bump `version:` in `pubspec.yaml`, then build `flutter build apk --release
   --split-per-abi` (outputs in `build/app/outputs/flutter-apk/`). The release
