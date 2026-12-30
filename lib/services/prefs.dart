@@ -21,4 +21,15 @@ class StudioPrefs {
 
   bool get grayMode => _prefs.getBool('grayMode') ?? false;
   set grayMode(bool v) => _prefs.setBool('grayMode', v);
+
+  /// Bot job ids the app already downloaded.
+  Set<String> get botSeen => (_prefs.getStringList('botSeen') ?? <String>[]).toSet();
+
+  Future<void> addBotSeen(Iterable<String> ids) {
+    final List<String> list = botSeen.toList();
+    for (final String id in ids) {
+      if (!list.contains(id)) list.add(id);
+    }
+    return _prefs.setStringList('botSeen', list.length > 200 ? list.sublist(list.length - 200) : list);
+  }
 }

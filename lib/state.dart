@@ -6,6 +6,7 @@ import 'package:record/record.dart';
 
 import 'l10n.dart';
 import 'permissions.dart';
+import 'services/dlp_service.dart';
 import 'services/downloader.dart';
 import 'services/ffmpeg_service.dart';
 import 'services/file_store.dart';
@@ -159,6 +160,15 @@ class StudioState extends ChangeNotifier {
   String? downloadPath;
   String? subtitlePath;
   String? downloadNote;
+
+  // Telegram bot (@AmkyawDev_Bot) — links sent to the bot are pulled into the app
+  bool botPulling = false;
+  double botProgress = 0;
+  String? botStatus;
+  String? botError;
+  String? botPath;
+  String? botTitle;
+  int botPulled = 0;
 
   // Text to speech
   String ttsModel = 'Nara Mini v1';
@@ -477,6 +487,61 @@ class StudioState extends ChangeNotifier {
     } finally {
       downloading = false;
       downloadStatus = null;
+      notifyListeners();
+    }
+  }
+
+  /// Downloads every video the Telegram bot resolved but the app has not seen
+  /// yet (worker inbox -> /api/download stream).
+  Future<void> pullBotJobs() async {
+    if (botPulling) return;
+    botPulling = true;
+    botProgress = 0;
+    botError = null;
+    botPath = null;
+    botTitle = null;
+    botPulled = 0;
+    botStatus = 'Bot ကို စစ်နေသည်…';
+    notifyListeners();
+    try {
+      final List<DlpJob> jobs = await DlpService.inbox();
+      final Set<String> seen = (prefs?.botSeen ?? <String>{}).toSet();
+      final List<DlpJob> fresh = jobs
+          .where((DlpJob j) => j.url.isNotEmpty && !seen.contains(j.id))
+          .toList()
+          .reversed
+          .toList();
+      if (fresh.isEmpty) {
+        botStatus = 'Bot မှာ link အသစ် မရှိပါ။';
+        return;
+      }
+      final List<String> done = <String>[];
+      for (int i = 0; i < fresh.length; i++) {
+        final DlpJob job = fresh[i];
+        botTitle = job.title;
+        botStatus = 'Bot ကလာတဲ့ video ကို ဆွဲယူနေသည် (${i + 1}/${fresh.length})…';
+        notifyListeners();
+        final String path = await DlpService.download(
+          job.url,
+          fileName: job.fileName,
+          onProgress: (double p) {
+            botProgress = (i + p) / fresh.length;
+            notifyListeners();
+          },
+        );
+        botPath = path;
+        done.add(job.id);
+        botPulled++;
+      }
+      prefs?.addBotSeen(done);
+      await DlpService.ack(done);
+      botProgress = 1;
+      botStatus = 'Bot ကနေ video ${done.length} ခု ရပြီးပါပြီ။';
+    } catch (e) {
+      botError = '$e';
+      botStatus = null;
+    } finally {
+      botPulling = false;
       notifyListeners();
     }
   }

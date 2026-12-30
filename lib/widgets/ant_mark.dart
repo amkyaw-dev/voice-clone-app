@@ -76,3 +76,38 @@ Path _hexagon(Offset center, double rx, double ry) {
   }
   return path..close();
 }
+
+/// Small ant mark widget (the launcher icon's ant).
+class AntMark extends StatelessWidget {
+  const AntMark({super.key, required this.color, this.size = 22});
+
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(painter: _AntMarkPainter(color: color)),
+    );
+  }
+}
+
+class _AntMarkPainter extends CustomPainter {
+  const _AntMarkPainter({required this.color});
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.translate(size.width / 2, size.height / 2);
+    canvas.scale(size.width / 150);
+    paintAntMark(canvas, color);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _AntMarkPainter oldDelegate) =>
+      oldDelegate.color != color;
+}

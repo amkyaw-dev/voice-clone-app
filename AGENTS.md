@@ -27,6 +27,12 @@
 - `lib/theme.dart` — `C` palette getters switch on `C.apply(grayMode)`; widgets
   that read `C.*` must NOT be `const` (day/night repaint relies on rebuilds).
 - Voice Clone recording: `record` package, `state.toggleReferenceRecording()`.
+- Telegram bot: `worker/dlp/worker.js` (Cloudflare worker at
+  https://dlp.burme.workers.dev) is the bot webhook + download engine;
+  `lib/services/dlp_service.dart` is the app client (`DlpService.inbox()`,
+  `DlpService.download()`), and `StudioState.pullBotJobs()` in `lib/state.dart`
+  pulls bot jobs into the output folder. Pulled ids are remembered in
+  `StudioPrefs.botSeen`.
 - Bottom nav: `lib/widgets/animated_bottom_nav.dart` (notch painter + floating
   ant badge, easeOutBack slide) wrapped by `StudioBottomNav` in `theme.dart`.
   Ant mark: `lib/widgets/ant_mark.dart` (also used to render the launcher icons

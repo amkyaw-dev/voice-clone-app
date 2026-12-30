@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../services/dlp_service.dart';
 import '../state.dart';
 import '../theme.dart';
+import '../widgets/animated_bottom_nav.dart';
+import '../widgets/ant_mark.dart';
 
 class DownloaderPage extends StatefulWidget {
   const DownloaderPage({super.key, required this.state});
@@ -97,6 +100,106 @@ class _DownloaderPageState extends State<DownloaderPage> {
                   icon: Icon(Icons.content_paste_rounded, size: 18, color: C.muted),
                   tooltip: 'Paste link',
                   onPressed: _paste,
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: StudioCard(
+            padding: const EdgeInsets.all(14),
+            radius: 22,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Color(0xFF101114),
+                      ),
+                      padding: const EdgeInsets.all(9),
+                      child: const AntMark(color: Colors.white, size: 22),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Telegram Bot',
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '@${DlpService.botUsername} • link ပို့ → bot download → app ထဲ ရောက်မည်',
+                            style: TextStyle(fontSize: 11.5, color: C.muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Copy bot link',
+                      icon: Icon(Icons.copy_rounded, size: 18, color: C.muted),
+                      onPressed: () async {
+                        final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+                        await Clipboard.setData(ClipboardData(text: DlpService.botLink));
+                        messenger.showSnackBar(
+                          SnackBar(content: Text('Bot link copied: t.me/${DlpService.botUsername}')),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (state.botPulling)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: LinearProgressIndicator(
+                      value: state.botProgress == 0 ? null : state.botProgress,
+                      minHeight: 6,
+                      backgroundColor: C.cardHigh,
+                      color: AnimatedBottomNav.accent,
+                    ),
+                  ),
+                if (state.botStatus != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      state.botStatus!,
+                      style: TextStyle(fontSize: 12, color: C.muted),
+                    ),
+                  ),
+                if (state.botError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      state.botError!,
+                      style: const TextStyle(fontSize: 12, color: Color(0xFFFF6B6B)),
+                    ),
+                  ),
+                if (state.botPath != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      state.botPath!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11, color: C.muted),
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                PillButton(
+                  label: 'Bot ကလာတာစစ်ပါ',
+                  icon: Icons.cloud_download_rounded,
+                  busy: state.botPulling,
+                  height: 46,
+                  onTap: state.pullBotJobs,
                 ),
               ],
             ),

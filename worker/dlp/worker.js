@@ -1,0 +1,550 @@
+// ANT Studio App — DLP worker (dlp.burme.workers.dev)
+//
+// Download engine + Telegram bot bridge.
+//   GET  /health                     public
+//   POST /telegram/webhook           Telegram bot (link -> download -> send back)
+//   GET  /api/resolve?url=&key=      link -> media info
+//   GET  /api/media?u=&key=          streamed media proxy (Range aware)
+//   GET  /api/inbox?key=             jobs the bot resolved (newest first)
+//   POST /api/inbox/ack?key=         { ids: [] } mark jobs as pulled by the app
+//
+// Bindings: API_KEY, TG_TOKEN, TG_SECRET (worker secrets) and INBOX (durable
+// object) — the inbox lets the bot hand pulled links back to the app.
+
+const UA =
+  'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36';
+
+const MEDIA_HOSTS = [
+  'tikwm.com',
+  'tiktokcdn.com',
+  'tiktokcdn-us.com',
+  'tiktokcdn-eu.com',
+  'tiktokv.com',
+  'tiktok.com',
+  'ibytedtos.com',
+  'byteoversea.com',
+  'googlevideo.com',
+  'ytimg.com',
+];
+
+const MOBILE_UA =
+  'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
+
+const json = (data, status = 200) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'access-control-allow-origin': '*',
+    },
+  });
+
+const cors = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': 'Content-Type, Authorization, X-Api-Key',
+  'access-control-allow-methods': 'GET, POST, OPTIONS',
+};
+
+function authed(request, url, env) {
+  const key =
+    url.searchParams.get('key') ||
+    request.headers.get('x-api-key') ||
+    (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  return env.API_KEY && key === env.API_KEY;
+}
+
+function hostAllowed(raw) {
+  try {
+    const host = new URL(raw).hostname.toLowerCase();
+    return MEDIA_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
+  } catch {
+    return false;
+  }
+}
+
+const absolute = (u) => {
+  if (!u) return null;
+  return u.startsWith('http') ? u : `https://www.tikwm.com${u}`;
+};
+
+const TIKTOK_RE = /(?:https?:\/\/)?(?:www\.|m\.|vm\.|vt\.)?tiktok\.com\/[^\s]+/i;
+const YOUTUBE_RE =
+  /(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?[^\s]*v=|shorts\/|live\/)|youtu\.be\/)[\w-]{6,}[^\s]*/i;
+
+function extractLink(text) {
+  const match = text.match(TIKTOK_RE) || text.match(YOUTUBE_RE);
+  if (!match) return null;
+  const raw = match[0];
+  return raw.startsWith('http') ? raw : `https://${raw}`;
+}
+
+async function tikwmTikTok(link) {
+  const api = `https://www.tikwm.com/api/?url=${encodeURIComponent(link)}&hd=1`;
+  const res = await fetch(api, { headers: { 'user-agent': UA } });
+  if (!res.ok) throw new Error(`TikTok service error (${res.status})`);
+  const body = await res.json();
+  if (body.code !== 0 || !body.data) {
+    throw new Error(body.msg || 'TikTok link မှ မရပါ။ link ပြန်စစ်ပါ။');
+  }
+  const d = body.data;
+  const hd = absolute(d.hdplay) || absolute(d.play);
+  const sd = absolute(d.play) || hd;
+  return {
+    platform: 'tiktok',
+    source: 'tikwm',
+    id: `${d.id || ''}`,
+    title: d.title || 'TikTok video',
+    author: d.author?.nickname || d.author?.unique_id || '',
+    duration: d.duration || 0,
+    cover: absolute(d.cover) || '',
+    media: [
+      hd ? { label: 'HD', url: hd, size: d.hd_size || d.size || 0, mime: 'video/mp4' } : null,
+      sd && sd !== hd
+        ? { label: 'SD', url: sd, size: d.size || 0, mime: 'video/mp4' }
+        : null,
+      d.music ? { label: 'Audio', url: absolute(d.music), size: 0, mime: 'audio/mpeg' } : null,
+    ].filter(Boolean),
+  };
+}
+
+/** TikTok's own web page ships the playable URLs in __UNIVERSAL_DATA_FOR_REHYDRATION__. */
+function parseTikTokScope(rawJson) {
+  let scope;
+  try {
+    scope = JSON.parse(rawJson).__DEFAULT_SCOPE__ || {};
+  } catch {
+    return null;
+  }
+  const detail = scope['webapp.reflow.video.detail'] || scope['webapp.video-detail'] || {};
+  const item = detail?.itemInfo?.itemStruct;
+  const video = item?.video;
+  if (!item || !video) return null;
+  const id = `${item.id || ''}`;
+  if (!/^\d{6,}$/.test(id)) return null;
+  // TikTok's own CDN links are bound to the fetching IP, so serve tikwm's copy
+  // (deterministic per video id, redirects to a publicly fetchable CDN URL).
+  return {
+    platform: 'tiktok',
+    source: 'page',
+    id,
+    title: item.desc || 'TikTok video',
+    author: item.author?.nickname || item.author?.uniqueId || '',
+    duration: video.duration || 0,
+    cover: video.cover || video.originCover || '',
+    media: [
+      { label: 'HD', url: `https://www.tikwm.com/video/media/hdplay/${id}.mp4`, size: 0, mime: 'video/mp4' },
+      { label: 'SD', url: `https://www.tikwm.com/video/media/play/${id}.mp4`, size: 0, mime: 'video/mp4' },
+      { label: 'Audio', url: `https://www.tikwm.com/video/media/music/${id}.mp3`, size: 0, mime: 'audio/mpeg' },
+    ],
+  };
+}
+
+async function scrapeTikTok(link) {
+  const res = await fetch(link, {
+    headers: {
+      'user-agent': MOBILE_UA,
+      'accept-language': 'en-US,en;q=0.9',
+      accept: 'text/html,application/xhtml+xml',
+    },
+    redirect: 'follow',
+  });
+  if (!res.ok) return null;
+  const html = await res.text();
+  const match = html.match(
+    /<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/,
+  );
+  return match ? parseTikTokScope(match[1]) : null;
+}
+
+async function scrapeEmbed(link) {
+  const id = (link.match(/\/video\/(\d{6,})/) || link.match(/\/v\/(\d{6,})/) || [])[1];
+  if (!id) return null;
+  const res = await fetch(`https://www.tiktok.com/embed/v2/${id}`, {
+    headers: { 'user-agent': MOBILE_UA, 'accept-language': 'en-US,en;q=0.9' },
+  });
+  if (!res.ok) return null;
+  const html = await res.text();
+  const info = html.match(/<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/);
+  if (!info) return null;
+  return parseTikTokScope(info[1]);
+}
+
+async function resolveTikTok(link) {
+  let lastError;
+  for (const resolver of [scrapeTikTok, scrapeEmbed, tikwmTikTok]) {
+    try {
+      const info = await resolver(link);
+      if (info && info.media.length) return info;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw new Error(lastError?.message || 'TikTok link မှ မရပါ။ link ပြန်စစ်ပါ။');
+}
+
+async function resolveYouTube(link) {
+  let title = 'YouTube video';
+  let author = '';
+  try {
+    const res = await fetch(
+      `https://www.youtube.com/oembed?url=${encodeURIComponent(link)}&format=json`,
+      { headers: { 'user-agent': UA } },
+    );
+    if (res.ok) {
+      const meta = await res.json();
+      title = meta.title || title;
+      author = meta.author_name || '';
+    }
+  } catch {
+    /* metadata only */
+  }
+  return {
+    platform: 'youtube',
+    id: (link.match(/[-\w]{11}(?!.*[-\w]{11})/) || [''])[0],
+    title,
+    author,
+    duration: 0,
+    cover: '',
+    media: [],
+    inApp: true,
+  };
+}
+
+async function resolveLink(link) {
+  if (TIKTOK_RE.test(link)) return resolveTikTok(link);
+  if (YOUTUBE_RE.test(link)) return resolveYouTube(link);
+  throw new Error('TikTok / YouTube link ကိုသာ ပို့ပါ။');
+}
+
+// ---------------------------------------------------------------- inbox (KV)
+
+/** Global inbox so the bot (handled in one colo) and the app (any colo) agree. */
+export class Inbox {
+  constructor(state) {
+    this.state = state;
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    const stored = (await this.state.storage.get('list')) || [];
+    if (url.pathname === '/list') return json({ list: stored });
+
+    if (url.pathname === '/add') {
+      const job = await request.json();
+      const next = [job, ...stored.filter((j) => j.id !== job.id)].slice(0, 30);
+      await this.state.storage.put('list', next);
+      return json({ ok: true, count: next.length });
+    }
+
+    if (url.pathname === '/ack') {
+      const ids = (await request.json()) || [];
+      const next = stored.filter((j) => !ids.includes(j.id));
+      await this.state.storage.put('list', next);
+      return json({ ok: true, count: next.length });
+    }
+
+    return json({ error: 'not found' }, 404);
+  }
+}
+
+function inboxStub(env) {
+  return env.INBOX.get(env.INBOX.idFromName('default'));
+}
+
+async function readInbox(env) {
+  const res = await inboxStub(env).fetch('https://inbox.internal/list');
+  const body = await res.json().catch(() => ({ list: [] }));
+  return Array.isArray(body.list) ? body.list : [];
+}
+
+async function addInbox(env, job) {
+  await inboxStub(env).fetch('https://inbox.internal/add', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(job),
+  });
+}
+
+// ------------------------------------------------------------ Telegram bot
+
+const tg = (token, method, payload) =>
+  fetch(`https://api.telegram.org/bot${token}/${method}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+  }).then((r) => r.json().catch(() => ({ ok: false })));
+
+async function tgSendFile(token, method, chatId, media, caption) {
+  const form = new FormData();
+  form.append('chat_id', `${chatId}`);
+  form.append('caption', caption);
+  if (method === 'sendVideo') form.append('supports_streaming', 'true');
+  const field = method === 'sendVideo' ? 'video' : 'document';
+  const name = media.mime.includes('audio') ? 'ant-audio.mp3' : 'ant-video.mp4';
+  form.append(field, new Blob([media.bytes], { type: media.mime }), name);
+  const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+    method: 'POST',
+    body: form,
+  });
+  return res.json().catch(() => ({ ok: false }));
+}
+
+const START_TEXT = [
+  '🐜 ANT Studio App Download Bot',
+  '',
+  'TikTok သို့မဟုတ် YouTube link တစ်ခု ပို့ပါ။',
+  '• TikTok — video ကို ဒီ chat ထဲ ပြန်ပို့ပေးမယ်၊ ANT Studio App ကလည်း ဖွင့်ထားရင် အလိုအလျောက် ဆွဲသွင်းပေးမယ်။',
+  '• YouTube — app ထဲက Bot panel က yt-dlp နဲ့ ဆွဲသွင်းပေးမယ်။',
+  '',
+  'App: ANT Studio App',
+].join('\n');
+
+async function telegramWebhook(request, env) {
+  if (env.TG_SECRET) {
+    const got = request.headers.get('x-telegram-bot-api-secret-token');
+    if (got !== env.TG_SECRET) return new Response('forbidden', { status: 403 });
+  }
+  let update;
+  try {
+    update = await request.json();
+  } catch {
+    return json({ ok: true });
+  }
+  const message = update.message || update.channel_post || update.edited_message;
+  const chatId = message?.chat?.id;
+  const text = (message?.text || message?.caption || '').trim();
+  if (!chatId || !text) return json({ ok: true });
+
+  const token = env.TG_TOKEN;
+  if (text === '/start' || text === '/help') {
+    await tg(token, 'sendMessage', { chat_id: chatId, text: START_TEXT });
+    return json({ ok: true });
+  }
+
+  const link = extractLink(text);
+  if (!link) {
+    await tg(token, 'sendMessage', {
+      chat_id: chatId,
+      text: 'TikTok / YouTube link တစ်ခု ပို့ပါ။',
+    });
+    return json({ ok: true });
+  }
+
+  try {
+    const info = await resolveLink(link);
+    const origin = new URL(request.url).origin;
+    const downloadUrl = `${origin}/api/download?url=${encodeURIComponent(link)}&key=${env.API_KEY}`;
+    const hasMedia = info.media.length > 0;
+
+    await addInbox(env, {
+      id: `${info.platform}-${info.id || Date.now()}`,
+      platform: info.platform,
+      url: link,
+      title: info.title,
+      author: info.author,
+      cover: info.cover,
+      mediaUrl: hasMedia ? downloadUrl : '',
+      mime: info.media[0]?.mime || '',
+      size: info.media[0]?.size || 0,
+      createdAt: Date.now(),
+    });
+
+    if (info.platform === 'tiktok' && hasMedia) {
+      const caption = `🐜 ${info.title}`.slice(0, 900);
+      let sent = { ok: false };
+      try {
+        const media = await fetchMediaBytes(info);
+        if (media && media.size <= 45 * 1024 * 1024) {
+          sent = await tgSendFile(token, 'sendVideo', chatId, media, caption);
+          if (!sent.ok) {
+            sent = await tgSendFile(token, 'sendDocument', chatId, media, caption);
+          }
+        }
+      } catch {
+        // fall back to a link the chat can open
+      }
+      if (!sent.ok) {
+        const viaUrl = await tg(token, 'sendVideo', {
+          chat_id: chatId,
+          video: downloadUrl,
+          caption,
+          supports_streaming: true,
+        });
+        if (!viaUrl.ok) {
+          await tg(token, 'sendMessage', {
+            chat_id: chatId,
+            text: `⬇️ ${info.title}\n${downloadUrl}`,
+          });
+        }
+      }
+    } else {
+      await tg(token, 'sendMessage', {
+        chat_id: chatId,
+        text: `🎬 ${info.title}\n\nANT Studio App ထဲက Downloader → Telegram Bot မှာ "Bot ကလာတာစစ်ပါ" ကိုနှိပ်ပြီး ဆွဲသွင်းပါ။`,
+      });
+    }
+  } catch (error) {
+    await tg(token, 'sendMessage', {
+      chat_id: chatId,
+      text: `❌ ${error.message || 'Download မဖြစ်ပါ'}`,
+    });
+  }
+  return json({ ok: true });
+}
+
+// ---------------------------------------------------------------- handlers
+
+async function fetchMediaBytes(info) {
+  let lastError;
+  for (const item of info.media) {
+    try {
+      const res = await fetch(item.url, {
+        headers: {
+          'user-agent': MOBILE_UA,
+          referer: 'https://www.tikwm.com/',
+          accept: '*/*',
+        },
+      });
+      if (res.ok) {
+        const buf = await res.arrayBuffer();
+        return {
+          bytes: buf,
+          mime: res.headers.get('content-type') || item.mime || 'video/mp4',
+          size: buf.byteLength,
+        };
+      }
+      lastError = new Error(`upstream ${res.status}`);
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  if (lastError) throw lastError;
+  return null;
+}
+
+async function handleDownload(url) {
+  const link = (url.searchParams.get('url') || '').trim();
+  if (!link) return json({ ok: false, error: 'url required' }, 400);
+  let info;
+  try {
+    info = await resolveLink(link);
+  } catch (error) {
+    return json({ ok: false, error: error.message }, 502);
+  }
+  if (!info.media.length) {
+    return json(
+      {
+        ok: false,
+        needsApp: true,
+        platform: info.platform,
+        title: info.title,
+        error: 'video ကို app ထဲက yt-dlp နဲ့ ဆွဲသွင်းပါ',
+      },
+      422,
+    );
+  }
+  let media;
+  try {
+    media = await fetchMediaBytes(info);
+  } catch (error) {
+    return json({ ok: false, error: `download failed: ${error.message}` }, 502);
+  }
+  if (!media) return json({ ok: false, error: 'no media' }, 502);
+  const name = `ant-${info.platform}-${info.id || Date.now()}.${
+    media.mime.includes('audio') ? 'mp3' : 'mp4'
+  }`;
+  const headers = new Headers(cors);
+  headers.set('content-type', media.mime);
+  headers.set('content-length', `${media.size}`);
+  headers.set('content-disposition', `attachment; filename="${name}"`);
+  headers.set('x-ant-title', encodeURIComponent(info.title || 'video'));
+  return new Response(media.bytes, { status: 200, headers });
+}
+
+async function handleResolve(url) {
+  const link = (url.searchParams.get('url') || '').trim();
+  if (!link) return json({ ok: false, error: 'url required' }, 400);
+  try {
+    const info = await resolveLink(link);
+    const origin = url.origin;
+    return json({
+      ok: true,
+      ...info,
+      media: info.media.map((m) => ({
+        ...m,
+        proxy: `${origin}/api/download?url=${encodeURIComponent(link)}&key=${
+          url.searchParams.get('key') || ''
+        }`,
+      })),
+    });
+  } catch (error) {
+    return json({ ok: false, error: error.message }, 502);
+  }
+}
+
+async function handleMedia(url) {
+  const target = url.searchParams.get('u') || '';
+  if (!target || !hostAllowed(target)) {
+    return json({ ok: false, error: 'host not allowed' }, 400);
+  }
+  const range = url.searchParams.get('range');
+  const headers = { 'user-agent': UA, referer: 'https://www.tikwm.com/' };
+  if (range) headers.range = range;
+  const upstream = await fetch(target, { headers, redirect: 'follow' });
+  if (!upstream.ok && upstream.status !== 206) {
+    return json({ ok: false, error: `upstream ${upstream.status}` }, 502);
+  }
+  const out = new Headers(cors);
+  out.set('content-type', upstream.headers.get('content-type') || 'application/octet-stream');
+  for (const h of ['content-length', 'content-range', 'accept-ranges']) {
+    const v = upstream.headers.get(h);
+    if (v) out.set(h, v);
+  }
+  out.set('cache-control', 'public, max-age=3600');
+  return new Response(upstream.body, { status: upstream.status, headers: out });
+}
+
+async function handleInbox(env) {
+  const list = await readInbox(env);
+  list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  return json({ ok: true, jobs: list });
+}
+
+async function handleInboxAck(request, env) {
+  let ids = [];
+  try {
+    const body = await request.json();
+    ids = Array.isArray(body.ids) ? body.ids : [];
+  } catch {
+    return json({ ok: false, error: 'ids required' }, 400);
+  }
+  await inboxStub(env).fetch('https://inbox.internal/ack', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(ids),
+  });
+  return json({ ok: true });
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
+
+    if (url.pathname === '/health') {
+      return json({ ok: true, service: 'dlp', version: '1.0.0' });
+    }
+    if (url.pathname === '/telegram/webhook' && request.method === 'POST') {
+      return telegramWebhook(request, env);
+    }
+    if (!authed(request, url, env)) {
+      return json({ ok: false, error: 'unauthorized' }, 401);
+    }
+    if (url.pathname === '/api/resolve') return handleResolve(url);
+    if (url.pathname === '/api/media') return handleMedia(url);
+    if (url.pathname === '/api/download') return handleDownload(url);
+    if (url.pathname === '/api/inbox') return handleInbox(env);
+    if (url.pathname === '/api/inbox/ack') return handleInboxAck(request, env);
+    return json({ ok: false, error: 'not found' }, 404);
+  },
+};
