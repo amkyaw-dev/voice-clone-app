@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/auth_service.dart';
-import '../services/dlp_service.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets/ant_background.dart';
@@ -303,12 +302,6 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
           label: 'Continue',
           busy: _checking,
           onTap: canContinue ? _continue : null,
-        ),
-        const SizedBox(height: 12),
-        Text(
-          'Worker: ${DlpService.base.replaceFirst('https://', '')}',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 11, color: C.muted),
         ),
       ],
     );
