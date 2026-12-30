@@ -120,7 +120,7 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
 
   Widget _buildForm() {
     final String? postId = AuthService.postIdFromLink(_link.text);
-    final bool canContinue = postId != null && !_checking;
+    final bool canContinue = AuthService.isPostLink(_link.text) && !_checking;
     return Column(
       key: const ValueKey<String>('auth-form'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -223,7 +223,11 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      postId == null ? 'Post ID: မရှိသေးပါ' : 'Post ID: $postId',
+                      postId != null
+                          ? 'Post ID: $postId'
+                          : AuthService.isPostLink(_link.text)
+                              ? 'Post ID: Continue နှိပ်ရင် စစ်မယ်'
+                              : 'Post ID: မရှိသေးပါ',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

@@ -476,6 +476,19 @@ const postIdFrom = (input) => {
   return match ? match[1] : null;
 };
 
+/** Share links (vt.tiktok.com/…, vm.tiktok.com/…) redirect to /@user/video/<id>. */
+async function expandShortLink(input) {
+  const raw = (input || '').trim();
+  if (!/tiktok\.com/i.test(raw)) return raw;
+  const target = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  try {
+    const res = await fetch(target, { redirect: 'manual', headers: { 'user-agent': MOBILE_UA } });
+    return res.headers.get('location') || res.url || target;
+  } catch {
+    return target;
+  }
+}
+
 async function signToken(secret, payload) {
   const enc = new TextEncoder();
   const body = btoa(payload).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
@@ -509,7 +522,8 @@ function handleAuthConfig(env) {
  * the configured post id allowlist when AUTH_POST_IDS is set). */
 async function handleAuthVerify(url, env) {
   const input = url.searchParams.get('post') || '';
-  const postId = postIdFrom(input);
+  let postId = postIdFrom(input);
+  if (!postId) postId = postIdFrom(await expandShortLink(input));
   if (!postId) {
     return json({ ok: false, error: 'Post link မှ Post ID ကို မဖတ်နိုင်ပါ။' }, 400);
   }

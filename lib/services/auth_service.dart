@@ -72,6 +72,17 @@ class AuthService {
     return config;
   }
 
+  /// Any accepted post reference: a full /video/<id> link, a short share link
+  /// (vt.tiktok.com/…), a link without scheme, or the bare Post ID. Short links
+  /// are expanded by the worker.
+  static bool isPostLink(String input) {
+    final String raw = input.trim();
+    if (raw.isEmpty) return false;
+    if (postIdFromLink(raw) != null) return true;
+    final String lower = raw.toLowerCase();
+    return lower.contains('tiktok.com') && !lower.contains(' ');
+  }
+
   /// Pulls the numeric TikTok Post ID out of a pasted link (or the id itself).
   static String? postIdFromLink(String input) {
     final String raw = input.trim();

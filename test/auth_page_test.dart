@@ -28,6 +28,15 @@ void main() {
     expect(AuthService.postIdFromLink('hello'), isNull);
   });
 
+  test('short share links are accepted for the worker to expand', () {
+    const String shortLink = 'https://vt.tiktok.com/ZStkr6v3h/';
+    expect(AuthService.postIdFromLink(shortLink), isNull);
+    expect(AuthService.isPostLink(shortLink), isTrue);
+    expect(AuthService.isPostLink('vt.tiktok.com/ZStkr6v3h/'), isTrue);
+    expect(AuthService.isPostLink('hello'), isFalse);
+    expect(AuthService.isPostLink('7312345678901234567'), isTrue);
+  });
+
   testWidgets('auth page verifies the post then shows Thank You and Login',
       (tester) async {
     tester.view.physicalSize = const Size(900, 1800);
@@ -73,6 +82,7 @@ void main() {
     expect(asked, contains('7312345678901234567'));
     expect(find.text('Thank You!'), findsOneWidget);
     expect(find.text('Login'), findsOneWidget);
+    expect(find.textContaining('Post ID 7312345678901234567'), findsOneWidget);
     expect(state.authed, isFalse);
 
     await tester.tap(find.text('Login'));
