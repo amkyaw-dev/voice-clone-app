@@ -29,7 +29,6 @@ class _OnboardingPageState extends State<OnboardingPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: C.bg,
       body: Center(
         child: SizedBox(
           width: 430,
@@ -71,14 +70,14 @@ class _OnboardingPageState extends State<OnboardingPage>
                   const Text('Amkyaw AI Studio',
                       style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 10),
-                  const Text(
-                    'မြန်မာစကားဖြင့် အသံထုတ်ခြင်း၊ Voice Clone နှင့် Video ကိရိယာများ တစ်နေရာတည်း။',
+                  Text(
+                    widget.state.t('onboarding.sub'),
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14, color: C.muted, height: 1.5),
+                    style: const TextStyle(fontSize: 14, color: C.muted, height: 1.5),
                   ),
                   const Spacer(),
                   PillButton(
-                    label: 'Get Started',
+                    label: widget.state.t('onboarding.start'),
                     icon: Icons.arrow_forward_rounded,
                     onTap: widget.state.finishOnboarding,
                   ),

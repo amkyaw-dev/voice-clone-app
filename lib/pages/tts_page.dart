@@ -38,7 +38,7 @@ class _TtsPageState extends State<TtsPage> {
       padding: const EdgeInsets.only(bottom: 8),
       children: [
         PageHeader(
-          title: 'Text To Speech',
+          title: state.t('tts.title'),
           actions: [RoundIconButton(icon: Icons.more_horiz_rounded, onTap: () {})],
         ),
         Padding(
@@ -136,8 +136,8 @@ class _TtsPageState extends State<TtsPage> {
                         maxLength: 1000,
                         onChanged: state.setTtsText,
                         style: const TextStyle(fontSize: 16, height: 1.4),
-                        decoration: const InputDecoration(
-                          hintText: 'မြန်မာစာသား ရိုက်ထည့်ပါ...',
+                        decoration: InputDecoration(
+                          hintText: state.t('tts.hint'),
                           filled: false,
                           border: InputBorder.none,
                           counterText: '',
@@ -174,7 +174,7 @@ class _TtsPageState extends State<TtsPage> {
                 child: OutlinedButton.icon(
                   onPressed: _pickFile,
                   icon: const Icon(Icons.upload_file_rounded, size: 18),
-                  label: const Text('Upload File'),
+                  label: Text(state.t('tts.upload')),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: C.text,
                     side: const BorderSide(color: C.stroke),
@@ -286,7 +286,7 @@ class _TtsPageState extends State<TtsPage> {
               const SizedBox(width: 12),
               Expanded(
                 child: PillButton(
-                  label: 'Generate',
+                  label: state.t('tts.generate'),
                   busy: state.generating,
                   onTap: state.runGenerate,
                 ),

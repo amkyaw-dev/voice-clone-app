@@ -5,6 +5,8 @@ import 'pages/downloader_page.dart';
 import 'pages/home_page.dart';
 import 'pages/more_page.dart';
 import 'pages/onboarding_page.dart';
+import 'pages/permission_gate_page.dart';
+import 'pages/settings_page.dart';
 import 'pages/tts_page.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -32,6 +34,7 @@ class _StudioAppState extends State<StudioApp> {
       'tts': 2,
       'clone': 3,
       'more': 4,
+      'settings': 4,
     };
     final String screen = Uri.base.queryParameters['screen'] ?? '';
     final int? tab = screens[screen];
@@ -39,6 +42,7 @@ class _StudioAppState extends State<StudioApp> {
       _state.onboarded = true;
       _state.tab = tab;
       _shownTab = tab;
+      _state.settingsAsRoot = screen == 'settings';
     }
     _pages = PageController(initialPage: _shownTab);
     _state.addListener(_onStateChanged);
@@ -69,14 +73,17 @@ class _StudioAppState extends State<StudioApp> {
     return MaterialApp(
       title: 'Amkyaw AI Studio',
       debugShowCheckedModeBanner: false,
-      theme: studioTheme(),
+      theme: studioTheme(gray: _state.grayMode),
       home: AnimatedBuilder(
         animation: _state,
         builder: (context, _) {
+          if (!_state.permissionsDone) return PermissionGatePage(state: _state);
           if (!_state.onboarded) return OnboardingPage(state: _state);
+          if (_state.settingsAsRoot) {
+            return _PhoneShell(child: SettingsPage(state: _state));
+          }
           return _PhoneShell(
             child: Scaffold(
-              backgroundColor: C.bg,
               body: SafeArea(
                 bottom: false,
                 child: PageView(

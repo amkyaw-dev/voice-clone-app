@@ -12,18 +12,22 @@ abstract final class C {
   static const Color oceanDeep = Color(0xFF087FAF);
 }
 
-ThemeData studioTheme() {
+ThemeData studioTheme({bool gray = false}) {
   final ThemeData base = ThemeData.dark(useMaterial3: true);
+  final Color bg = gray ? const Color(0xFF1C1C1E) : C.bg;
+  final Color card = gray ? const Color(0xFF2C2C2E) : C.card;
+  final Color stroke = gray ? const Color(0xFF3A3A3C) : C.stroke;
   return base.copyWith(
-    scaffoldBackgroundColor: C.bg,
-    canvasColor: C.bg,
+    scaffoldBackgroundColor: bg,
+    canvasColor: bg,
+    cardColor: card,
+    dividerColor: stroke,
     colorScheme: base.colorScheme.copyWith(
       primary: C.text,
       secondary: C.ocean,
-      surface: C.card,
+      surface: card,
     ),
     textTheme: base.textTheme.apply(bodyColor: C.text, displayColor: C.text),
-    dividerColor: C.stroke,
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: <TargetPlatform, PageTransitionsBuilder>{
         TargetPlatform.android: FadeSlideTransitionsBuilder(),
@@ -152,9 +156,9 @@ class StudioCard extends StatelessWidget {
     final Widget box = Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: color ?? C.card,
+        color: color ?? Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: border ?? C.stroke),
+        border: Border.all(color: border ?? Theme.of(context).dividerColor),
       ),
       child: child,
     );
@@ -179,6 +183,10 @@ class PillButton extends StatelessWidget {
       width: double.infinity,
       child: FilledButton(
         onPressed: busy ? null : onTap,
+        style: FilledButton.styleFrom(
+          disabledBackgroundColor: C.cardHigh,
+          disabledForegroundColor: C.muted,
+        ),
         child: busy
             ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: C.bg))
             : Row(
@@ -278,9 +286,9 @@ class StudioBottomNav extends StatelessWidget {
       height: 68,
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       decoration: BoxDecoration(
-        color: C.card,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: C.stroke),
+        border: Border.all(color: Theme.of(context).dividerColor),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,

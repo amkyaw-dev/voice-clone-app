@@ -40,26 +40,26 @@ class HomePage extends StatelessWidget {
             children: [
               _FeatureCard(
                 icon: Icons.download_rounded,
-                title: 'Video\nDownloader',
-                subtitle: 'TikTok & YouTube',
+                title: state.t('home.downloader'),
+                subtitle: state.t('home.downloaderSub'),
                 onTap: () => state.go(1),
               ),
               _FeatureCard(
                 icon: Icons.graphic_eq_rounded,
-                title: 'Text To\nSpeech',
-                subtitle: 'Nara Mini v1',
+                title: state.t('home.tts'),
+                subtitle: state.t('home.ttsSub'),
                 onTap: () => state.go(2),
               ),
               _FeatureCard(
                 icon: Icons.mic_none_rounded,
-                title: 'Voice\nClone',
-                subtitle: 'OpenVoice',
+                title: state.t('home.clone'),
+                subtitle: state.t('home.cloneSub'),
                 onTap: () => state.go(3),
               ),
               _FeatureCard(
                 icon: Icons.movie_creation_outlined,
-                title: 'HTML\nto MP4',
-                subtitle: 'Render Video',
+                title: state.t('home.render'),
+                subtitle: state.t('home.renderSub'),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(builder: (_) => RenderPage(state: state)),
                 ),
@@ -88,14 +88,15 @@ class HomePage extends StatelessWidget {
                   child: const Icon(Icons.video_library_rounded, color: C.text, size: 26),
                 ),
                 const SizedBox(width: 14),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Recent Projects',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-                      SizedBox(height: 2),
-                      Text('12 items', style: TextStyle(fontSize: 12, color: C.muted)),
+                      Text(state.t('home.recent'),
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 2),
+                      Text(state.t('home.items'),
+                          style: const TextStyle(fontSize: 12, color: C.muted)),
                     ],
                   ),
                 ),

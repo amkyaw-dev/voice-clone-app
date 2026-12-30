@@ -14,30 +14,30 @@ class MorePage extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       children: [
         PageHeader(
-          title: 'More',
+          title: state.t('more.title'),
           actions: [RoundIconButton(icon: Icons.search_rounded, onTap: () {})],
         ),
         _Row(
           icon: Icons.folder_outlined,
-          title: 'Projects',
+          title: state.t('more.projects'),
           onTap: () => _open(context, 'Projects', 'No projects yet. Create one from the Home screen.'),
         ),
         _Row(
           icon: Icons.tune_rounded,
-          title: 'Settings',
+          title: state.t('more.settings'),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => SettingsPage(state: state)),
           ),
         ),
         _Row(
           icon: Icons.help_outline_rounded,
-          title: 'Help & Docs',
+          title: state.t('more.docs'),
           onTap: () => _open(context, 'Help & Docs',
               'Nara Mini v1 (Apache 2.0) · Myanmar TTS (CC0) · OpenVoice'),
         ),
         _Row(
           icon: Icons.info_outline_rounded,
-          title: 'About',
+          title: state.t('more.about'),
           onTap: () => _open(context, 'About', 'Amkyaw AI Studio\nMyanmar voice studio — TTS, voice cloning and video tools.'),
         ),
       ],

@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'l10n.dart';
+import 'permissions.dart';
 import 'upload_model.dart';
 
 /// One downloadable model package shown in Settings.
@@ -49,6 +51,36 @@ final List<ModelPack> kModelPacks = [
 class StudioState extends ChangeNotifier {
   int tab = 0;
   bool onboarded = false;
+
+  // Preferences
+  String lang = 'en';
+  bool grayMode = false;
+  bool notificationsGranted = false;
+  bool storageGranted = false;
+  bool settingsAsRoot = false;
+  bool permissionsDone = false;
+
+  String t(String key) => kStrings[lang]?[key] ?? kStrings['en']![key] ?? key;
+
+  void setLang(String v) { lang = v; notifyListeners(); }
+  void setGrayMode(bool v) { grayMode = v; notifyListeners(); }
+  Future<void> setNotifications(bool v) async {
+    notificationsGranted = v && await requestNotificationPermission();
+    notifyListeners();
+  }
+
+  Future<void> setStorage(bool v) async {
+    storageGranted = v && await requestStoragePermission();
+    notifyListeners();
+  }
+
+  bool get bothPermissionsGranted => notificationsGranted && storageGranted;
+
+  void finishPermissions() {
+    if (!bothPermissionsGranted) return;
+    permissionsDone = true;
+    notifyListeners();
+  }
 
   // Downloader
   int platform = 0; // 0 TikTok, 1 YouTube

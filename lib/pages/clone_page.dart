@@ -28,7 +28,7 @@ class _ClonePageState extends State<ClonePage> {
       padding: const EdgeInsets.only(bottom: 8),
       children: [
         PageHeader(
-          title: 'Voice Clone',
+          title: state.t('clone.title'),
           actions: [RoundIconButton(icon: Icons.more_horiz_rounded, onTap: () {})],
         ),
         Padding(
@@ -41,7 +41,7 @@ class _ClonePageState extends State<ClonePage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Reference Audio',
+                      Text(state.t('clone.ref'),
                           style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 4),
                       Text('00:00 / 00:15',
@@ -65,7 +65,7 @@ class _ClonePageState extends State<ClonePage> {
                 child: OutlinedButton.icon(
                   onPressed: () {},
                   icon: const Icon(Icons.upload_rounded, size: 18),
-                  label: const Text('Upload'),
+                  label: Text(state.t('clone.upload')),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: C.text,
                     side: const BorderSide(color: C.stroke),
@@ -80,7 +80,7 @@ class _ClonePageState extends State<ClonePage> {
                 child: OutlinedButton.icon(
                   onPressed: () {},
                   icon: const Icon(Icons.mic_none_rounded, size: 18),
-                  label: const Text('Record'),
+                  label: Text(state.t('clone.record')),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: C.text,
                     side: const BorderSide(color: C.stroke),
@@ -107,8 +107,8 @@ class _ClonePageState extends State<ClonePage> {
                   maxLength: 1000,
                   onChanged: state.setCloneText,
                   style: const TextStyle(fontSize: 16, height: 1.4),
-                  decoration: const InputDecoration(
-                    hintText: 'မြန်မာစာသား ရိုက်ထည့်ပါ...',
+                  decoration: InputDecoration(
+                    hintText: state.t('clone.hint'),
                     filled: false,
                     border: InputBorder.none,
                     counterText: '',
@@ -143,7 +143,7 @@ class _ClonePageState extends State<ClonePage> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: PillButton(
-            label: state.cloned ? 'Cloned ✓' : 'Generate Cloned Voice',
+            label: state.cloned ? state.t('clone.done') : state.t('clone.generate'),
             busy: state.cloning,
             onTap: state.runClone,
           ),

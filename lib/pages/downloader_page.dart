@@ -14,7 +14,7 @@ class DownloaderPage extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       children: [
         PageHeader(
-          title: 'Downloader',
+          title: state.t('downloader.title'),
           actions: [RoundIconButton(icon: Icons.more_horiz_rounded, onTap: () {})],
         ),
         Padding(
@@ -55,11 +55,11 @@ class DownloaderPage extends StatelessWidget {
                   child: TextField(
                     onChanged: state.setUrl,
                     style: const TextStyle(fontSize: 14),
-                    decoration: const InputDecoration(
-                      hintText: 'Paste video URL...',
+                    decoration: InputDecoration(
+                      hintText: state.t('downloader.hint'),
                       filled: false,
                       border: InputBorder.none,
-                      contentPadding: EdgeInsets.symmetric(vertical: 14),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                   ),
                 ),
@@ -103,7 +103,7 @@ class DownloaderPage extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        hasUrl ? 'Ready to download' : 'Beautiful Sunset',
+                        hasUrl ? state.t('downloader.ready') : 'Beautiful Sunset',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
@@ -112,7 +112,7 @@ class DownloaderPage extends StatelessWidget {
                       const Text('@nature_official',
                           style: TextStyle(fontSize: 12, color: C.muted)),
                       const SizedBox(height: 4),
-                      Text(state.downloaded ? 'Downloaded · just now' : '00:00:30',
+                      Text(state.downloaded ? state.t('downloader.justNow') : '00:00:30',
                           style: const TextStyle(fontSize: 12, color: C.muted)),
                     ],
                   ),
@@ -163,7 +163,7 @@ class DownloaderPage extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: PillButton(
-                  label: state.downloaded ? 'Downloaded ✓' : 'Download',
+                  label: state.downloaded ? state.t('downloader.done') : state.t('downloader.download'),
                   busy: state.downloading,
                   onTap: state.runDownload,
                 ),

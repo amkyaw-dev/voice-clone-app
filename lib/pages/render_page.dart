@@ -12,8 +12,8 @@ class RenderPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: C.bg,
-        title: const Text('HTML to MP4',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+        title: Text(state.t('render.title'),
+            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
@@ -33,8 +33,8 @@ class RenderPage extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Expanded(child: _Segment(active: state.renderSource == 0, label: 'HTML Code', onTap: () => state.setRenderSource(0))),
-                Expanded(child: _Segment(active: state.renderSource == 1, label: 'URL Import', onTap: () => state.setRenderSource(1))),
+                Expanded(child: _Segment(active: state.renderSource == 0, label: state.t('render.html'), onTap: () => state.setRenderSource(0))),
+                Expanded(child: _Segment(active: state.renderSource == 1, label: state.t('render.url'), onTap: () => state.setRenderSource(1))),
               ],
             ),
           ),
@@ -46,14 +46,14 @@ class RenderPage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  children: const [
-                    Icon(Icons.code_rounded, size: 18, color: C.text),
-                    SizedBox(width: 8),
+                  children: [
+                    const Icon(Icons.code_rounded, size: 18, color: C.text),
+                    const SizedBox(width: 8),
                     Expanded(
-                      child: Text('HTML Code',
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                      child: Text(state.t('render.html'),
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                     ),
-                    Icon(Icons.chevron_right_rounded, color: C.muted),
+                    const Icon(Icons.chevron_right_rounded, color: C.muted),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -68,12 +68,12 @@ class RenderPage extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Row(
-            children: const [
-              Expanded(child: _StatCard(icon: Icons.desktop_windows_rounded, value: '1080 × 1920', label: 'Resolution')),
-              SizedBox(width: 10),
-              Expanded(child: _StatCard(icon: Icons.layers_rounded, value: '30 FPS', label: 'Frame Rate')),
-              SizedBox(width: 10),
-              Expanded(child: _StatCard(icon: Icons.timer_outlined, value: '70 s', label: 'Duration')),
+            children: [
+              Expanded(child: _StatCard(icon: Icons.desktop_windows_rounded, value: '1080 × 1920', label: state.t('render.resolution'))),
+              const SizedBox(width: 10),
+              Expanded(child: _StatCard(icon: Icons.layers_rounded, value: '30 FPS', label: state.t('render.fps'))),
+              const SizedBox(width: 10),
+              Expanded(child: _StatCard(icon: Icons.timer_outlined, value: '70 s', label: state.t('render.duration'))),
             ],
           ),
           const SizedBox(height: 18),
@@ -91,7 +91,7 @@ class RenderPage extends StatelessWidget {
               ),
             ),
           PillButton(
-            label: state.rendered ? 'Rendered ✓' : 'Render Video',
+            label: state.rendered ? state.t('render.done') : state.t('render.run'),
             busy: state.rendering,
             onTap: state.runRender,
           ),
