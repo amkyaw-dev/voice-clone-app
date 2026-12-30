@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amkyaw AI Studio — Intro Motion Video</title>
+  <style>
+    :root {
+      --bg-outer: #050506;
+      --bg-stage: #09090b;
+      --surface: #141417;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-soft: rgba(255, 255, 255, 0.06);
+      --white: #f5f5f7;
+      --silver: #a1a1aa;
+      --muted: #71717a;
+      --amber: #f59e0b;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Myanmar", "Padauk", Roboto, sans-serif;
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-outer);
+      color: var(--white);
+      font-family: var(--font-sans);
+      overflow: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    /* Full 9:16 Portrait Stage (Responsive for WebView & Export) */
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      background:
+        radial-gradient(ellipse 85% 60% at 50% 24%, #18181d 0%, var(--bg-stage) 66%),
+        #070708;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Subtle dot grid backdrop */
+    .dot-grid {
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: radial-gradient(ellipse 72% 58% at 50% 36%, rgba(0,0,0,0.9) 0%, transparent 78%);
+      -webkit-mask-image: radial-gradient(ellipse 72% 58% at 50% 36%, rgba(0,0,0,0.9) 0%, transparent 78%);
+      pointer-events: none;
+    }
+
+    /* Soft Moving Ambient Glow */
+    .glow {
+      position: absolute;
+      width: min(76vw, 460px);
+      height: min(76vw, 460px);
+      border-radius: 50%;
+      top: 12%;
+      left: 50%;
+      transform: translateX(-50%);
+      filter: blur(85px);
+      opacity: 0.22;
+      pointer-events: none;
+      transition: background 1s var(--ease-out-expo), transform 1.2s var(--ease-out-expo);
+      background: radial-gradient(circle, #ffffff 0%, transparent 70%);
+    }
+
+    .stage[data-slide="0"] .glow {
+      background: radial-gradient(circle, rgba(244, 244, 245, 0.85) 0%, transparent 70%);
+      transform: translateX(-50%) scale(1.0);
+    }
+    .stage[data-slide="1"] .glow {
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.55) 0%, rgba(255,255,255,0.2) 45%, transparent 72%);
+      transform: translateX(-42%) scale(1.1);
+    }
+    .stage[data-slide="2"] .glow {
+      background: radial-gradient(circle, rgba(228, 228, 231, 0.78) 0%, rgba(161,161,170,0.22) 50%, transparent 72%);
+      transform: translateX(-58%) scale(1.06);
+    }
+    .stage[data-slide="3"] .glow {
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.65) 0%, rgba(245,158,11,0.22) 50%, transparent 72%);
+      transform: translateX(-50%) scale(1.12);
+    }
+
+    /* Top Minimal Brand Header */
+    .brand-bar {
+      position: relative;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 28px 24px 0;
+      opacity: 0.92;
+    }
+
+    .brand-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-name {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--silver);
+    }
+
+    /* Slides Viewport (Leaves clean bottom zone for Flutter Get Started button) */
+    .slides-viewport {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      padding-bottom: 145px; /* Safe space for Flutter Get Started button */
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0 0 145px 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 28px 0;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(48px) scale(0.95);
+      transition:
+        opacity 0.65s var(--ease-out-expo),
+        transform 0.75s var(--ease-out-expo);
+    }
+
+    .slide.active {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+    }
+
+    .slide.exit {
+      opacity: 0;
+      transform: translateX(-48px) scale(0.95);
+    }
+
+    /* SVG Hero Artwork Container */
+    .svg-hero {
+      width: min(74vw, 270px);
+      height: min(74vw, 270px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+      position: relative;
+    }
+
+    .svg-hero svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    /* SVG Draw & Float Animations */
+    .draw {
+      stroke-dasharray: 420;
+      stroke-dashoffset: 420;
+    }
+
+    .slide.active .draw {
+      animation: drawPath 1.2s var(--ease-out-expo) forwards;
+    }
+
+    .slide.active .draw.d1 { animation-delay: 0.1s; }
+    .slide.active .draw.d2 { animation-delay: 0.28s; }
+    .slide.active .draw.d3 { animation-delay: 0.46s; }
+    .slide.active .draw.d4 { animation-delay: 0.62s; }
+
+    @keyframes drawPath {
+      to { stroke-dashoffset: 0; }
+    }
+
+    .float-slow {
+      animation: floatSlow 4.2s ease-in-out infinite;
+    }
+    .float-rev {
+      animation: floatRev 3.8s ease-in-out infinite;
+    }
+    .spin-slow {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: spinSlow 24s linear infinite;
+    }
+    .spin-rev {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: spinSlow 18s linear infinite reverse;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-9px); }
+    }
+    @keyframes floatRev {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(7px); }
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Arrow Drop Animation (Slide 1: Downloader) */
+    .slide.active .drop-arrow {
+      animation: dropBounce 1.7s var(--ease-out-expo) infinite;
+    }
+    @keyframes dropBounce {
+      0% { transform: translateY(-10px); opacity: 0.4; }
+      55% { transform: translateY(4px); opacity: 1; }
+      75% { transform: translateY(0px); opacity: 1; }
+      100% { transform: translateY(0px); opacity: 0.9; }
+    }
+
+    /* Download Progress Bar (Slide 1) */
+    .slide.active .svg-progress-fill {
+      animation: svgBarFill 2.8s var(--ease-out-expo) infinite;
+    }
+    @keyframes svgBarFill {
+      0% { width: 0px; opacity: 0.6; }
+      65%, 90% { width: 88px; opacity: 1; }
+      100% { width: 88px; opacity: 0; }
+    }
+
+    /* Equalizer Bars (Slide 2: TTS) */
+    .eq-bar {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .slide.active .eq-bar {
+      animation: eqPulse 0.9s ease-in-out infinite alternate;
+    }
+    .eq-bar.b2 { animation-delay: 0.12s; }
+    .eq-bar.b3 { animation-delay: 0.24s; }
+    .eq-bar.b4 { animation-delay: 0.08s; }
+    .eq-bar.b5 { animation-delay: 0.30s; }
+    .eq-bar.b6 { animation-delay: 0.18s; }
+    .eq-bar.b7 { animation-delay: 0.05s; }
+    .eq-bar.b8 { animation-delay: 0.27s; }
+    .eq-bar.b9 { animation-delay: 0.14s; }
+
+    @keyframes eqPulse {
+      0% { transform: scaleY(0.28); opacity: 0.45; }
+      100% { transform: scaleY(1.15); opacity: 1; }
+    }
+
+    /* Ripple Rings (Slide 3: Voice Clone) */
+    .ripple-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      opacity: 0;
+    }
+    .slide.active .ripple-ring.r1 {
+      animation: rippleOut 2.4s ease-out infinite;
+    }
+    .slide.active .ripple-ring.r2 {
+      animation: rippleOut 2.4s ease-out 0.8s infinite;
+    }
+    .slide.active .ripple-ring.r3 {
+      animation: rippleOut 2.4s ease-out 1.6s infinite;
+    }
+    @keyframes rippleOut {
+      0% { transform: scale(0.75); opacity: 0.65; }
+      100% { transform: scale(1.75); opacity: 0; }
+    }
+
+    /* Film/Code Slide-in (Slide 4: HTML to MP4) */
+    .slide.active .code-line {
+      animation: codePulse 2.2s ease-in-out infinite alternate;
+    }
+    .code-line.c2 { animation-delay: 0.2s; }
+    .code-line.c3 { animation-delay: 0.4s; }
+    .code-line.c4 { animation-delay: 0.6s; }
+    @keyframes codePulse {
+      0% { opacity: 0.35; }
+      100% { opacity: 1; }
+    }
+
+    /* Typography Reveal */
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--silver);
+      margin-bottom: 10px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.55s var(--ease-out-expo) 0.15s;
+    }
+
+    .slide.active .eyebrow {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .title {
+      font-size: clamp(26px, 7.2vw, 34px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      text-align: center;
+      color: var(--white);
+      opacity: 0;
+      transform: translateY(16px);
+      transition: all 0.65s var(--ease-out-expo) 0.24s;
+    }
+
+    .slide.active .title {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .desc {
+      margin-top: 12px;
+      font-size: 14px;
+      line-height: 1.55;
+      text-align: center;
+      color: var(--silver);
+      max-width: 295px;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: all 0.65s var(--ease-out-expo) 0.34s;
+    }
+
+    .slide.active .desc {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .desc-my {
+      margin-top: 6px;
+      font-size: 12.5px;
+      color: var(--muted);
+      text-align: center;
+      max-width: 295px;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: all 0.65s var(--ease-out-expo) 0.42s;
+    }
+
+    .slide.active .desc-my {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Classic Flutter Smooth Expanding Dot Indicator */
+    .indicator-wrap {
+      position: absolute;
+      bottom: 118px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 7px;
+      z-index: 20;
+    }
+
+    .dot {
+      height: 6px;
+      width: 6px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.22);
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: width 0.38s var(--ease-out-expo), background 0.3s ease;
+    }
+
+    .dot.active {
+      width: 30px;
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .dot-fill {
+      position: absolute;
+      inset: 0;
+      width: 0%;
+      background: #f5f5f7;
+      border-radius: 99px;
+    }
+
+    /* Bottom Soft Gradient Fade (Safe zone for Flutter Get Started button) */
+    .bottom-fade {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 155px;
+      background: linear-gradient(180deg, rgba(9,9,11,0) 0%, rgba(7,7,8,0.88) 62%, #050506 100%);
+      pointer-events: none;
+      z-index: 12;
+    }
+
+    /* Minimal Preview Controls (Hidden in Clean Export / WebView mode) */
+    .controls {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: rgba(20, 20, 23, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    body.clean-mode .controls {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-50%) translateY(14px);
+    }
+
+    .ctrl-btn {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--white);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(255, 255, 255, 0.10);
+    }
+
+    .ctrl-btn.primary {
+      background: var(--white);
+      color: #09090b;
+    }
+
+    .restore-btn {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 50;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(20, 20, 23, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--white);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    body.clean-mode .restore-btn {
+      pointer-events: auto;
+      opacity: 0.22;
+    }
+    body.clean-mode .restore-btn:hover {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <main class="stage" id="stage" data-slide="0" aria-label="Amkyaw AI Studio Intro Motion Video">
+    <div class="dot-grid"></div>
+    <div class="glow"></div>
+
+    <!-- Top Brand Header -->
+    <header class="brand-bar">
+      <div class="brand-badge">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f5f5f7" stroke-width="2.2" stroke-linecap="round">
+          <path d="M12 3v18M8 7v10M16 7v10M4 10v4M20 10v4"/>
+        </svg>
+      </div>
+      <span class="brand-name">Amkyaw AI Studio</span>
+    </header>
+
+    <!-- Animated SVG Intro Slides -->
+    <div class="slides-viewport">
+
+      <!-- SLIDE 1: VIDEO DOWNLOADER -->
+      <section class="slide active" data-index="0">
+        <div class="svg-hero">
+          <svg viewBox="0 0 240 240" fill="none">
+            <!-- Rotating dashed outer orbit -->
+            <circle cx="120" cy="120" r="96" stroke="rgba(255,255,255,0.12)" stroke-width="1" stroke-dasharray="6 8" class="spin-slow"/>
+            <circle cx="120" cy="120" r="76" stroke="rgba(255,255,255,0.18)" stroke-width="1.2" class="draw d1"/>
+            <!-- Orbiting accent nodes -->
+            <g class="spin-rev">
+              <circle cx="120" cy="24" r="5" fill="#f5f5f7"/>
+              <circle cx="216" cy="120" r="3.5" fill="rgba(255,255,255,0.45)"/>
+              <circle cx="120" cy="216" r="4" fill="#f59e0b" opacity="0.85"/>
+            </g>
+            <!-- Center Floating Media Card -->
+            <g class="float-slow">
+              <rect x="64" y="66" width="112" height="108" rx="26" fill="#141417" stroke="rgba(255,255,255,0.22)" stroke-width="1.5"/>
+              <!-- Animated Download Arrow -->
+              <g class="drop-arrow">
+                <path d="M120 92V132" stroke="#f5f5f7" stroke-width="4" stroke-linecap="round"/>
+                <path d="M104 117L120 133L136 117" stroke="#f5f5f7" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+              <!-- Progress Bar Track -->
+              <rect x="76" y="148" width="88" height="5" rx="2.5" fill="rgba(255,255,255,0.12)"/>
+              <rect x="76" y="148" width="0" height="5" rx="2.5" fill="#f5f5f7" class="svg-progress-fill"/>
+            </g>
+            <!-- Floating Side Badges -->
+            <g class="float-rev">
+              <rect x="18" y="88" width="38" height="22" rx="11" fill="#18181b" stroke="rgba(255,255,255,0.18)"/>
+              <text x="37" y="102" text-anchor="middle" fill="#e4e4e7" font-size="8.5" font-weight="600" font-family="Inter, sans-serif">HD</text>
+            </g>
+            <g class="float-slow">
+              <rect x="184" y="128" width="40" height="22" rx="11" fill="#18181b" stroke="rgba(255,255,255,0.18)"/>
+              <text x="204" y="142" text-anchor="middle" fill="#e4e4e7" font-size="8.5" font-weight="600" font-family="Inter, sans-serif">MP4</text>
+            </g>
+          </svg>
+        </div>
+        <div class="eyebrow">01 · Media Downloader</div>
+        <h1 class="title">Save Videos<br/>In One Tap</h1>
+        <p class="desc">Download TikTok and YouTube videos fast in crisp HD quality.</p>
+        <p class="desc-my">TikTok နှင့် YouTube ဗီဒီယိုများကို အရည်အသွေးမြင့် ရယူနိုင်သည်</p>
+      </section>
+
+      <!-- SLIDE 2: TEXT TO SPEECH -->
+      <section class="slide" data-index="1">
+        <div class="svg-hero">
+          <svg viewBox="0 0 240 240" fill="none">
+            <circle cx="120" cy="120" r="96" stroke="rgba(255,255,255,0.10)" stroke-width="1" stroke-dasharray="4 7" class="spin-rev"/>
+            <circle cx="120" cy="120" r="72" stroke="rgba(245,158,11,0.32)" stroke-width="1.2" class="draw d1"/>
+            <!-- Outer Sound Arcs -->
+            <path d="M52 120C52 82.4 82.4 52 120 52" stroke="rgba(255,255,255,0.32)" stroke-width="2" stroke-linecap="round" class="draw d2"/>
+            <path d="M188 120C188 157.6 157.6 188 120 188" stroke="rgba(245,158,11,0.65)" stroke-width="2" stroke-linecap="round" class="draw d3"/>
+            <!-- Floating Waveform Pill Card -->
+            <g class="float-slow">
+              <rect x="46" y="76" width="148" height="88" rx="28" fill="#141417" stroke="rgba(255,255,255,0.22)" stroke-width="1.5"/>
+              <!-- Animated Equalizer Bars -->
+              <rect x="70" y="106" width="6" height="28" rx="3" fill="#a1a1aa" class="eq-bar b1"/>
+              <rect x="82" y="96" width="6" height="48" rx="3" fill="#e4e4e7" class="eq-bar b2"/>
+              <rect x="94" y="102" width="6" height="36" rx="3" fill="#f5f5f7" class="eq-bar b3"/>
+              <rect x="106" y="90" width="6" height="60" rx="3" fill="#f59e0b" class="eq-bar b4"/>
+              <rect x="118" y="98" width="6" height="44" rx="3" fill="#ffffff" class="eq-bar b5"/>
+              <rect x="130" y="92" width="6" height="56" rx="3" fill="#f5f5f7" class="eq-bar b6"/>
+              <rect x="142" y="102" width="6" height="36" rx="3" fill="#e4e4e7" class="eq-bar b7"/>
+              <rect x="154" y="98" width="6" height="44" rx="3" fill="#a1a1aa" class="eq-bar b8"/>
+              <rect x="166" y="108" width="6" height="24" rx="3" fill="#71717a" class="eq-bar b9"/>
+            </g>
+            <!-- Sparkle stars -->
+            <path d="M188 54L191 61L198 64L191 67L188 74L185 67L178 64L185 61Z" fill="#f59e0b" opacity="0.9" class="float-rev"/>
+            <path d="M52 174L54 179L59 181L54 183L52 188L50 183L45 181L50 179Z" fill="#f5f5f7" opacity="0.7" class="float-slow"/>
+          </svg>
+        </div>
+        <div class="eyebrow">02 · Text To Speech</div>
+        <h1 class="title">Natural AI<br/>Burmese Voices</h1>
+        <p class="desc">Transform scripts into lifelike studio speech in seconds.</p>
+        <p class="desc-my">စာသားများကို သဘာဝကျသည့် မြန်မာ AI အသံအဖြစ် ပြောင်းလဲပါ</p>
+      </section>
+
+      <!-- SLIDE 3: VOICE CLONE -->
+      <section class="slide" data-index="2">
+        <div class="svg-hero">
+          <svg viewBox="0 0 240 240" fill="none">
+            <!-- Pulsing Voice Ripple Rings -->
+            <circle cx="120" cy="120" r="56" stroke="rgba(255,255,255,0.4)" stroke-width="1.5" class="ripple-ring r1"/>
+            <circle cx="120" cy="120" r="56" stroke="rgba(255,255,255,0.3)" stroke-width="1.2" class="ripple-ring r2"/>
+            <circle cx="120" cy="120" r="56" stroke="rgba(255,255,255,0.22)" stroke-width="1" class="ripple-ring r3"/>
+            <circle cx="120" cy="120" r="88" stroke="rgba(255,255,255,0.12)" stroke-width="1" stroke-dasharray="5 7" class="spin-slow"/>
+
+            <!-- Floating Microphone Emblem -->
+            <g class="float-slow">
+              <circle cx="120" cy="120" r="54" fill="#141417" stroke="rgba(255,255,255,0.24)" stroke-width="1.5"/>
+              <rect x="106" y="88" width="28" height="44" rx="14" stroke="#f5f5f7" stroke-width="3.2" class="draw d1"/>
+              <path d="M94 120C94 134.4 105.6 146 120 146C134.4 146 146 134.4 146 120" stroke="#f5f5f7" stroke-width="3.2" stroke-linecap="round" class="draw d2"/>
+              <path d="M120 146V158M106 158H134" stroke="#f5f5f7" stroke-width="3.2" stroke-linecap="round" class="draw d3"/>
+            </g>
+
+            <!-- Mini AI Clone Orbit Chip -->
+            <g class="float-rev">
+              <circle cx="186" cy="76" r="16" fill="#18181b" stroke="rgba(255,255,255,0.24)"/>
+              <path d="M180 76H192M186 70V82" stroke="#f5f5f7" stroke-width="2" stroke-linecap="round"/>
+            </g>
+            <g class="float-slow">
+              <circle cx="56" cy="160" r="14" fill="#18181b" stroke="rgba(255,255,255,0.18)"/>
+              <circle cx="56" cy="160" r="4" fill="#f5f5f7"/>
+            </g>
+          </svg>
+        </div>
+        <div class="eyebrow">03 · Voice Clone</div>
+        <h1 class="title">Clone Any<br/>Reference Voice</h1>
+        <p class="desc">Upload or record a short clip to create your custom AI voice.</p>
+        <p class="desc-my">အသံနမူနာတိုလေးဖြင့် ကိုယ်ပိုင် AI အသံကို ဖန်တီးလိုက်ပါ</p>
+      </section>
+
+      <!-- SLIDE 4: HTML TO MP4 -->
+      <section class="slide" data-index="3">
+        <div class="svg-hero">
+          <svg viewBox="0 0 240 240" fill="none">
+            <circle cx="120" cy="120" r="96" stroke="rgba(255,255,255,0.10)" stroke-width="1" stroke-dasharray="6 8" class="spin-slow"/>
+            <!-- Background Tilted Video Card -->
+            <g transform="rotate(-7 120 120)" class="float-rev">
+              <rect x="52" y="64" width="136" height="106" rx="22" fill="#111114" stroke="rgba(255,255,255,0.14)" stroke-width="1.2"/>
+            </g>
+            <!-- Foreground Code-to-Video Card -->
+            <g class="float-slow">
+              <rect x="50" y="68" width="140" height="104" rx="22" fill="#16161a" stroke="rgba(255,255,255,0.24)" stroke-width="1.5"/>
+              <!-- Code lines on left -->
+              <rect x="66" y="92" width="42" height="5" rx="2.5" fill="#f5f5f7" class="code-line c1"/>
+              <rect x="66" y="106" width="30" height="5" rx="2.5" fill="#a1a1aa" class="code-line c2"/>
+              <rect x="74" y="120" width="36" height="5" rx="2.5" fill="#f59e0b" class="code-line c3"/>
+              <rect x="66" y="134" width="26" height="5" rx="2.5" fill="#71717a" class="code-line c4"/>
+              <!-- Play Render Circle on right -->
+              <circle cx="148" cy="120" r="24" fill="#f5f5f7"/>
+              <polygon points="142,109 160,120 142,131" fill="#09090b"/>
+            </g>
+            <!-- Top Resolution Spec Tag -->
+            <g class="float-slow">
+              <rect x="78" y="34" width="84" height="22" rx="11" fill="#18181b" stroke="rgba(255,255,255,0.2)"/>
+              <text x="120" y="48" text-anchor="middle" fill="#e4e4e7" font-size="8.5" font-weight="600" font-family="Inter, sans-serif">1080×1920 · 30fps</text>
+            </g>
+          </svg>
+        </div>
+        <div class="eyebrow">04 · HTML to MP4</div>
+        <h1 class="title">Render Motion<br/>Code to Video</h1>
+        <p class="desc">Export sleek HTML animations directly into crisp vertical MP4.</p>
+        <p class="desc-my">HTML Animation များကို MP4 ဗီဒီယိုအဖြစ် တိုက်ရိုက် ထုတ်ယူပါ</p>
+      </section>
+
+    </div>
+
+    <!-- Flutter-Style Smooth Expanding Pill Indicator -->
+    <div class="indicator-wrap" id="indicatorWrap" aria-label="Slide progress indicators">
+      <button class="dot active" data-goto="0" type="button" aria-label="Slide 1"><span class="dot-fill"></span></button>
+      <button class="dot" data-goto="1" type="button" aria-label="Slide 2"><span class="dot-fill"></span></button>
+      <button class="dot" data-goto="2" type="button" aria-label="Slide 3"><span class="dot-fill"></span></button>
+      <button class="dot" data-goto="3" type="button" aria-label="Slide 4"><span class="dot-fill"></span></button>
+    </div>
+
+    <!-- Clean dark gradient fade at bottom for Flutter Get Started button -->
+    <div class="bottom-fade"></div>
+  </main>
+
+  <button class="restore-btn" id="restoreBtn" type="button">Controls</button>
+
+  <nav class="controls" aria-label="Playback controls">
+    <button class="ctrl-btn primary" id="playBtn" type="button">Pause</button>
+    <button class="ctrl-btn" id="replayBtn" type="button">Replay</button>
+    <button class="ctrl-btn" id="cleanBtn" type="button" title="Hide controls for Get Started background / MP4 export">Clean View</button>
+  </nav>
+
+  <script>
+    (function () {
+      const SLIDE_MS = 3800;
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const dots = Array.from(document.querySelectorAll('.dot'));
+      const dotFills = dots.map((d) => d.querySelector('.dot-fill'));
+      const stage = document.getElementById('stage');
+      const playBtn = document.getElementById('playBtn');
+      const replayBtn = document.getElementById('replayBtn');
+      const cleanBtn = document.getElementById('cleanBtn');
+      const restoreBtn = document.getElementById('restoreBtn');
+
+      let current = 0;
+      let elapsed = 0;
+      let isPlaying = true;
+      let lastTs = null;
+      let rafId = null;
+
+      function setSlide(idx) {
+        const next = (idx + slides.length) % slides.length;
+        if (next !== current) {
+          const prev = current;
+          current = next;
+          stage.setAttribute('data-slide', String(current));
+
+          slides.forEach((el, i) => {
+            el.classList.remove('active', 'exit');
+            if (i === current) {
+              // Force reflow so SVG draw animations replay cleanly every loop
+              void el.offsetWidth;
+              el.classList.add('active');
+            } else if (i === prev) {
+              el.classList.add('exit');
+            }
+          });
+
+          dots.forEach((d, i) => {
+            d.classList.toggle('active', i === current);
+            dotFills[i].style.width = i < current ? '100%' : '0%';
+          });
+        }
+      }
+
+      function tick(ts) {
+        if (lastTs === null) lastTs = ts;
+        const dt = Math.min(80, ts - lastTs);
+        lastTs = ts;
+
+        if (isPlaying) {
+          elapsed += dt;
+          if (elapsed >= SLIDE_MS) {
+            elapsed = 0;
+            setSlide(current + 1);
+          }
+        }
+
+        const pct = Math.min(100, (elapsed / SLIDE_MS) * 100);
+        dotFills[current].style.width = `${pct}%`;
+
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function jumpTo(idx) {
+        elapsed = 0;
+        if (idx === current) {
+          // Restart current slide animations
+          const el = slides[current];
+          el.classList.remove('active');
+          void el.offsetWidth;
+          el.classList.add('active');
+        } else {
+          setSlide(idx);
+        }
+        dotFills[current].style.width = '0%';
+      }
+
+      dots.forEach((dot) => {
+        dot.addEventListener('click', () => jumpTo(Number(dot.dataset.goto)));
+      });
+
+      playBtn.addEventListener('click', () => {
+        isPlaying = !isPlaying;
+        lastTs = null;
+        playBtn.textContent = isPlaying ? 'Pause' : 'Play';
+      });
+
+      replayBtn.addEventListener('click', () => {
+        isPlaying = true;
+        lastTs = null;
+        playBtn.textContent = 'Pause';
+        jumpTo(0);
+      });
+
+      cleanBtn.addEventListener('click', () => {
+        document.body.classList.add('clean-mode');
+      });
+
+      restoreBtn.addEventListener('click', () => {
+        document.body.classList.remove('clean-mode');
+      });
+
+      // Clean JS API for Flutter WebView / HTML-to-MP4 automation
+      window.AmkyawIntro = {
+        play: () => { isPlaying = true; lastTs = null; playBtn.textContent = 'Pause'; },
+        pause: () => { isPlaying = false; playBtn.textContent = 'Play'; },
+        goTo: jumpTo,
+        enterCleanMode: () => document.body.classList.add('clean-mode'),
+        exitCleanMode: () => document.body.classList.remove('clean-mode'),
+        getTotalDurationMs: () => SLIDE_MS * slides.length
+      };
+
+      window.addEventListener('load', () => {
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(tick);
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -38,7 +38,12 @@ class _StudioAppState extends State<StudioApp> {
     };
     final String screen = Uri.base.queryParameters['screen'] ?? '';
     final int? tab = screens[screen];
-    if (tab != null) {
+    if (screen == 'onboarding') {
+      // Deep link straight to the Get Started screen.
+      _state.permissionsDone = true;
+      _state.notificationsGranted = true;
+      _state.storageGranted = true;
+    } else if (tab != null) {
       // Deep links are a demo aid: they jump straight past the gate.
       _state.permissionsDone = true;
       _state.notificationsGranted = true;
