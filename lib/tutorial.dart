@@ -388,6 +388,10 @@ class _TutorialCard extends StatelessWidget {
 }
 
 /// Scrim with a moving cut-out plus a pulsing ring around the target.
+///
+/// The pulse is sampled at [pulseFps] and painted on its own small layer, so
+/// only the ring's bounding box repaints rather than the whole screen on every
+/// vsync. The scrim repaints only while the cut-out slides between steps.
 class _Spotlight extends StatefulWidget {
   const _Spotlight({required this.rect});
   final Rect rect;
@@ -396,11 +400,13 @@ class _Spotlight extends StatefulWidget {
   State<_Spotlight> createState() => _SpotlightState();
 }
 
-class _SpotlightState extends State<_Spotlight> with TickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1300),
-  )..repeat();
+class _SpotlightState extends State<_Spotlight>
+    with SingleTickerProviderStateMixin {
+  static const int pulseFps = 20;
+  static const int pulsePeriodMs = 1300;
+
+  final ValueNotifier<double> _pulse = ValueNotifier<double>(0);
+  Timer? _pulseTimer;
 
   late final AnimationController _move = AnimationController(
     vsync: this,
@@ -410,6 +416,20 @@ class _SpotlightState extends State<_Spotlight> with TickerProviderStateMixin {
 
   late Rect _from = widget.rect;
   late Rect _to = widget.rect;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseTimer = Timer.periodic(
+      const Duration(milliseconds: 1000 ~/ pulseFps),
+      (Timer _) {
+        if (!mounted || widget.rect == Rect.zero) return;
+        _pulse.value =
+            (DateTime.now().millisecondsSinceEpoch % pulsePeriodMs) /
+                pulsePeriodMs;
+      },
+    );
+  }
 
   @override
   void didUpdateWidget(covariant _Spotlight oldWidget) {
@@ -424,41 +444,54 @@ class _SpotlightState extends State<_Spotlight> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _pulseTimer?.cancel();
     _pulse.dispose();
     _move.dispose();
     super.dispose();
   }
 
+  Rect get _current => _from == _to
+      ? _to
+      : Rect.lerp(_from, _to, Curves.easeOutCubic.transform(_move.value))!;
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: Listenable.merge(<Listenable>[_pulse, _move]),
+      animation: _move,
       builder: (BuildContext context, Widget? _) {
-        final Rect rect = _from == _to
-            ? _to
-            : Rect.lerp(
-                _from, _to, Curves.easeOutCubic.transform(_move.value))!;
-        return CustomPaint(
-          painter: _SpotlightPainter(
-            rect: rect,
-            pulse: _pulse.value,
-            hasSpot: widget.rect != Rect.zero,
-          ),
+        final Rect rect = _current;
+        final bool hasSpot = widget.rect != Rect.zero && !rect.isEmpty;
+        return Stack(
+          children: <Widget>[
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _ScrimPainter(rect: rect, hasSpot: hasSpot),
+                ),
+              ),
+            ),
+            if (hasSpot)
+              Positioned.fromRect(
+                rect: rect.inflate(_RingPainter.maxSpread),
+                child: RepaintBoundary(
+                  child: AnimatedBuilder(
+                    animation: _pulse,
+                    builder: (BuildContext context, Widget? _) => CustomPaint(
+                      painter: _RingPainter(size: rect.size, pulse: _pulse.value),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         );
       },
     );
   }
 }
 
-class _SpotlightPainter extends CustomPainter {
-  _SpotlightPainter({
-    required this.rect,
-    required this.pulse,
-    required this.hasSpot,
-  });
-
+class _ScrimPainter extends CustomPainter {
+  _ScrimPainter({required this.rect, required this.hasSpot});
   final Rect rect;
-  final double pulse;
   final bool hasSpot;
 
   @override
@@ -474,18 +507,37 @@ class _SpotlightPainter extends CustomPainter {
       ..addRRect(hole)
       ..fillType = PathFillType.evenOdd;
     canvas.drawPath(path, scrim);
+  }
 
+  @override
+  bool shouldRepaint(covariant _ScrimPainter old) =>
+      old.rect != rect || old.hasSpot != hasSpot;
+}
+
+/// Paints only the highlight ring, in a layer sized to
+/// `rect.inflate(maxSpread)` so the pulse never dirties the full screen.
+class _RingPainter extends CustomPainter {
+  _RingPainter({required this.size, required this.pulse});
+  static const double maxSpread = 16;
+  final Size size;
+  final double pulse;
+
+  @override
+  void paint(Canvas canvas, Size canvasSize) {
+    final RRect hole = RRect.fromRectAndRadius(
+      Rect.fromLTWH(maxSpread, maxSpread, size.width, size.height),
+      const Radius.circular(18),
+    );
     final double spread = 4 + 10 * pulse;
-    final Paint ring = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..color = const Color(0xFFB4FF39).withOpacity(0.9 - pulse * 0.75);
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        rect.inflate(spread),
+        hole.outerRect.inflate(spread),
         Radius.circular(18 + spread),
       ),
-      ring,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = const Color(0xFFB4FF39).withOpacity(0.9 - pulse * 0.75),
     );
     canvas.drawRRect(
       hole,
@@ -497,6 +549,6 @@ class _SpotlightPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _SpotlightPainter old) =>
-      old.rect != rect || old.pulse != pulse || old.hasSpot != hasSpot;
+  bool shouldRepaint(covariant _RingPainter old) =>
+      old.size != size || old.pulse != pulse;
 }

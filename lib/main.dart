@@ -10,6 +10,7 @@ import 'pages/permission_gate_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/tts_page.dart';
 import 'services/prefs.dart';
+import 'services/sfx.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'tutorial.dart';
@@ -146,6 +147,8 @@ class _StudioAppState extends State<StudioApp> with WidgetsBindingObserver {
         title: 'ANT Studio App',
         debugShowCheckedModeBanner: false,
         theme: studioTheme(gray: gray),
+        builder: (BuildContext context, Widget? child) =>
+            _TapSoundScope(child: child ?? const SizedBox.shrink()),
         home: AnimatedBuilder(
           animation: _state,
           builder: (context, _) {
@@ -220,6 +223,52 @@ class _PhoneShell extends StatelessWidget {
           child: child,
         ),
       ),
+    );
+  }
+}
+
+/// Turns a tap into a soft click sound.
+///
+/// Watches pointer events at the app root: a press released within a short
+/// window and without drifting is a tap, so scrolling and long-presses stay
+/// silent. [Sfx.click] itself is a no-op in Night mode.
+class _TapSoundScope extends StatefulWidget {
+  const _TapSoundScope({required this.child});
+  final Widget child;
+
+  @override
+  State<_TapSoundScope> createState() => _TapSoundScopeState();
+}
+
+class _TapSoundScopeState extends State<_TapSoundScope> {
+  static const double _dragSlop = 16;
+  static const int _maxTapMs = 500;
+
+  Offset _down = Offset.zero;
+  DateTime _downAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (PointerDownEvent event) {
+        _down = event.position;
+        _downAt = DateTime.now();
+      },
+      onPointerMove: (PointerMoveEvent event) {
+        if ((event.position - _down).distance > _dragSlop) {
+          _downAt = DateTime.fromMillisecondsSinceEpoch(0);
+        }
+      },
+      onPointerUp: (PointerUpEvent event) {
+        final int ms = DateTime.now().difference(_downAt).inMilliseconds;
+        final bool drifted = (event.position - _down).distance > _dragSlop;
+        if (ms >= 0 && ms <= _maxTapMs && !drifted) {
+          Sfx.click();
+        }
+        _downAt = DateTime.fromMillisecondsSinceEpoch(0);
+      },
+      child: widget.child,
     );
   }
 }

@@ -21,6 +21,7 @@ class _AntBackgroundState extends State<AntBackground>
   late final Ticker _ticker;
   Duration _last = Duration.zero;
   double _elapsed = 0;
+  double _sincePaint = 0;
   Size _size = Size.zero;
 
   @override
@@ -97,7 +98,13 @@ class _AntBackgroundState extends State<AntBackground>
       a.x = a.x.clamp(14.0, _size.width - 14);
       a.y = a.y.clamp(14.0, _size.height - 14);
     }
-    _repaint.value++;
+    // Cap the repaint to 30 fps: the walk is slow, and a full-screen repaint
+    // every vsync is what made the background feel heavy on phones.
+    _sincePaint += dt;
+    if (_sincePaint >= 1 / 30) {
+      _sincePaint = 0;
+      _repaint.value++;
+    }
   }
 
   static double _approach(double value, double target, double step) {

@@ -77,6 +77,7 @@ flutter:
     - assets/fonts/Padauk-Regular.ttf
     - assets/nara/lexicon_exceptions.tsv
     - assets/nara/mined_rules.tsv
+    - assets/sounds/tap.wav
 
   # To add assets to your application, add an assets section, like this:
   # assets:
