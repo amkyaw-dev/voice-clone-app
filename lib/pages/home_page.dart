@@ -1,0 +1,148 @@
+import 'package:flutter/material.dart';
+
+import '../state.dart';
+import '../theme.dart';
+import 'render_page.dart';
+
+class HomePage extends StatelessWidget {
+  const HomePage({super.key, required this.state});
+  final StudioState state;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 16),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Expanded(
+                child: Text('Amkyaw\nAI Studio',
+                    style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, height: 1.1)),
+              ),
+              RoundIconButton(icon: Icons.workspace_premium_rounded, onTap: () {}),
+              const SizedBox(width: 10),
+              RoundIconButton(icon: Icons.settings_rounded, onTap: () => state.go(4)),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 14,
+            crossAxisSpacing: 14,
+            childAspectRatio: 1.05,
+            children: [
+              _FeatureCard(
+                icon: Icons.download_rounded,
+                title: 'Video\nDownloader',
+                subtitle: 'TikTok & YouTube',
+                onTap: () => state.go(1),
+              ),
+              _FeatureCard(
+                icon: Icons.graphic_eq_rounded,
+                title: 'Text To\nSpeech',
+                subtitle: 'Nara Mini v1',
+                onTap: () => state.go(2),
+              ),
+              _FeatureCard(
+                icon: Icons.mic_none_rounded,
+                title: 'Voice\nClone',
+                subtitle: 'OpenVoice',
+                onTap: () => state.go(3),
+              ),
+              _FeatureCard(
+                icon: Icons.movie_creation_outlined,
+                title: 'HTML\nto MP4',
+                subtitle: 'Render Video',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => RenderPage(state: state)),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: StudioCard(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    gradient: const LinearGradient(
+                      colors: [C.oceanDeep, C.ocean],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                  ),
+                  child: const Icon(Icons.video_library_rounded, color: C.text, size: 26),
+                ),
+                const SizedBox(width: 14),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Recent Projects',
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                      SizedBox(height: 2),
+                      Text('12 items', style: TextStyle(fontSize: 12, color: C.muted)),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded, color: C.muted),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _FeatureCard extends StatelessWidget {
+  const _FeatureCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return StudioCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 26, color: C.text),
+              const Spacer(),
+              const Icon(Icons.chevron_right_rounded, color: C.muted),
+            ],
+          ),
+          const Spacer(),
+          Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, height: 1.2)),
+          const SizedBox(height: 4),
+          Text(subtitle, style: const TextStyle(fontSize: 12, color: C.muted)),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,154 @@
+import 'package:flutter/material.dart';
+
+import '../state.dart';
+import '../theme.dart';
+
+class ClonePage extends StatefulWidget {
+  const ClonePage({super.key, required this.state});
+  final StudioState state;
+
+  @override
+  State<ClonePage> createState() => _ClonePageState();
+}
+
+class _ClonePageState extends State<ClonePage> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.state.cloneText);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final StudioState state = widget.state;
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 8),
+      children: [
+        PageHeader(
+          title: 'Voice Clone',
+          actions: [RoundIconButton(icon: Icons.more_horiz_rounded, onTap: () {})],
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: StudioCard(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Reference Audio',
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 4),
+                      Text('00:00 / 00:15',
+                          style: const TextStyle(fontSize: 12, color: C.muted)),
+                    ],
+                  ),
+                ),
+                DarkIconButton(icon: Icons.play_arrow_rounded, size: 40, onTap: () {}),
+                const SizedBox(width: 8),
+                DarkIconButton(icon: Icons.more_horiz_rounded, size: 40, onTap: () {}),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () {},
+                  icon: const Icon(Icons.upload_rounded, size: 18),
+                  label: const Text('Upload'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: C.text,
+                    side: const BorderSide(color: C.stroke),
+                    backgroundColor: C.card,
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () {},
+                  icon: const Icon(Icons.mic_none_rounded, size: 18),
+                  label: const Text('Record'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: C.text,
+                    side: const BorderSide(color: C.stroke),
+                    backgroundColor: C.card,
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: StudioCard(
+            padding: const EdgeInsets.fromLTRB(16, 6, 8, 14),
+            radius: 26,
+            child: Column(
+              children: [
+                TextField(
+                  controller: _controller,
+                  maxLines: 5,
+                  maxLength: 1000,
+                  onChanged: state.setCloneText,
+                  style: const TextStyle(fontSize: 16, height: 1.4),
+                  decoration: const InputDecoration(
+                    hintText: 'မြန်မာစာသား ရိုက်ထည့်ပါ...',
+                    filled: false,
+                    border: InputBorder.none,
+                    counterText: '',
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: Text('${state.cloneText.characters.length} / 1000',
+                        style: const TextStyle(fontSize: 12, color: C.muted)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        if (state.cloning)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                value: state.cloneProgress,
+                minHeight: 6,
+                backgroundColor: C.cardHigh,
+                color: C.ocean,
+              ),
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: PillButton(
+            label: state.cloned ? 'Cloned ✓' : 'Generate Cloned Voice',
+            busy: state.cloning,
+            onTap: state.runClone,
+          ),
+        ),
+      ],
+    );
+  }
+}
