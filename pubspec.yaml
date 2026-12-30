@@ -70,9 +70,8 @@ flutter:
 
   assets:
     - assets/intro_motion.html
-    - assets/ant_logo.png
     - assets/ant_badge.png
-    - assets/app_icon.png
+    - assets/ant_icon.png
     - assets/fonts/Padauk-Regular.ttf
 
   # To add assets to your application, add an assets section, like this:

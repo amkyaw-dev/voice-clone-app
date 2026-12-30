@@ -220,7 +220,7 @@ class AboutPage extends StatelessWidget {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(24),
                   child:
-                      Image.asset('assets/app_icon.png', width: 88, height: 88),
+                      Image.asset('assets/ant_icon.png', width: 88, height: 88),
                 ),
               ),
               const SizedBox(height: 14),
