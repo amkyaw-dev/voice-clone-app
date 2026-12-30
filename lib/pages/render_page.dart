@@ -56,6 +56,64 @@ class _RenderPageState extends State<RenderPage> {
     controller.dispose();
   }
 
+  Future<void> _openPreview() async {
+    final StudioState state = widget.state;
+    final String emptyHint = state.renderSource == 1
+        ? state.renderUrl.trim().isEmpty
+            ? 'URL ထည့်ပြီး render လုပ်ပါ'
+            : 'URL Import — loading…'
+        : 'HTML မထည့်ရသေးပါ';
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: C.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (BuildContext context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  const Text('Preview',
+                      style:
+                          TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  const Spacer(),
+                  RoundIconButton(
+                    icon: Icons.close_rounded,
+                    onTap: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: _SlidePreview(
+                    html: state.htmlCode,
+                    emptyHint: emptyHint,
+                    width: 300,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              PillButton(
+                label: state.rendering ? 'Rendering…' : state.t('render.run'),
+                busy: state.rendering,
+                onTap: () {
+                  Navigator.pop(context);
+                  state.runRender(this.context, _previewKey);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _renderSettings() async {
     final StudioState s = widget.state;
     await showModalBottomSheet<void>(
@@ -249,15 +307,28 @@ class _RenderPageState extends State<RenderPage> {
                       ),
                     ),
                   const SizedBox(height: 14),
-                  RepaintBoundary(
-                    key: _previewKey,
-                    child: _SlidePreview(
-                      html: state.htmlCode,
-                      emptyHint: state.renderSource == 1
-                          ? state.renderUrl.trim().isEmpty
-                              ? 'URL ထည့်ပြီး render လုပ်ပါ'
-                              : 'URL Import — loading…'
-                          : 'HTML မထည့်ရသေးပါ',
+                  GestureDetector(
+                    onTap: _openPreview,
+                    behavior: HitTestBehavior.opaque,
+                    child: RepaintBoundary(
+                      key: _previewKey,
+                      child: _SlidePreview(
+                        html: state.htmlCode,
+                        emptyHint: state.renderSource == 1
+                            ? state.renderUrl.trim().isEmpty
+                                ? 'URL ထည့်ပြီး render လုပ်ပါ'
+                                : 'URL Import — loading…'
+                            : 'HTML မထည့်ရသေးပါ',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Center(
+                    child: TextButton.icon(
+                      onPressed: _openPreview,
+                      icon: const Icon(Icons.zoom_in_rounded, size: 16),
+                      label: const Text('Preview sheet',
+                          style: TextStyle(fontSize: 12)),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -477,20 +548,28 @@ class _StatCard extends StatelessWidget {
 }
 
 class _SlidePreview extends StatelessWidget {
-  const _SlidePreview({required this.html, required this.emptyHint});
+  const _SlidePreview({
+    required this.html,
+    required this.emptyHint,
+    this.width = 240,
+  });
 
   final String html;
   final String emptyHint;
 
+  /// Design width; height and padding follow the 9:16 portrait ratio.
+  final double width;
+
   @override
   Widget build(BuildContext context) {
     final bool empty = html.trim().isEmpty;
+    final double unit = width / 240;
     return Center(
       child: ClipRRect(
         borderRadius: BorderRadius.circular(24),
         child: Container(
-          width: 240,
-          height: 426.7,
+          width: width,
+          height: 426.7 * unit,
           decoration: const BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
@@ -499,14 +578,14 @@ class _SlidePreview extends StatelessWidget {
             ),
           ),
           child: Padding(
-            padding: const EdgeInsets.all(22),
+            padding: EdgeInsets.all(22 * unit),
             child: empty
                 ? Center(
                     child: Text(
                       emptyHint,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 13 * unit,
                           color: C.muted,
                           height: 1.5),
                     ),
@@ -514,7 +593,7 @@ class _SlidePreview extends StatelessWidget {
                 : FittedBox(
                     fit: BoxFit.scaleDown,
                     child: SizedBox(
-                      width: 196,
+                      width: 196 * unit,
                       child: HtmlSnippetView(html),
                     ),
                   ),

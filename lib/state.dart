@@ -317,6 +317,8 @@ class StudioState extends ChangeNotifier {
   String? cloneError;
   String? cloneNote;
   bool cloneNeedsModel = false;
+  bool cloneExporting = false;
+  String? cloneExportNote;
 
   // HTML to MP4
   int renderSource = 0; // 0 HTML Code, 1 URL Import
@@ -950,6 +952,54 @@ class StudioState extends ChangeNotifier {
     } finally {
       cloning = false;
       cloneProgress = 1;
+      notifyListeners();
+    }
+  }
+
+  /// Saves the clone result into the output folder. WAV is copied, MP3 is
+  /// transcoded on-device with FFmpeg; the file is listed by [refreshOutputs].
+  Future<bool> exportClone({required bool mp3}) async {
+    final String? src = clonePath;
+    if (src == null || cloneExporting) return false;
+    cloneExporting = true;
+    cloneExportNote = null;
+    notifyListeners();
+    try {
+      if (kIsWeb) {
+        cloneExportNote = 'Web build တွင် ဖိုင်သိမ်း၍ မရပါ။';
+        return false;
+      }
+      final String dir = await outputDirectory();
+      final String name = 'ANT_Clone_${DateTime.now().millisecondsSinceEpoch}';
+      final String dst = '$dir/$name.${mp3 ? 'mp3' : 'wav'}';
+      if (mp3) {
+        final FfmpegResult res = await FfmpegService.run(<String>[
+          '-y',
+          '-i',
+          src,
+          '-vn',
+          '-c:a',
+          'libmp3lame',
+          '-q:a',
+          '2',
+          dst,
+        ]);
+        if (!res.ok || !File(dst).existsSync()) {
+          cloneExportNote = 'MP3 ပြောင်းလဲ၍ မရပါ။';
+          return false;
+        }
+      } else {
+        await File(src).copy(dst);
+      }
+      await refreshOutputs();
+      cloneExportNote =
+          '${mp3 ? 'MP3' : 'WAV'} သိမ်းပြီးပါပြီ — Recent files တွင် ကြည့်နိုင်သည်။';
+      return true;
+    } catch (e) {
+      cloneExportNote = 'သိမ်း၍ မရပါ — $e';
+      return false;
+    } finally {
+      cloneExporting = false;
       notifyListeners();
     }
   }

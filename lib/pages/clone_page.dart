@@ -325,6 +325,108 @@ class _ClonePageState extends State<ClonePage> {
             onTap: state.runClone,
           ),
         ),
+        if (state.cloneError != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Text(
+              state.cloneError!,
+              style: const TextStyle(
+                  fontSize: 12, color: Color(0xFFFF6B6B), height: 1.5),
+            ),
+          ),
+        if (state.cloned && state.clonePath != null) ...[
+          const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: StudioCard(
+              padding: const EdgeInsets.all(14),
+              radius: 22,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      DarkIconButton(
+                        icon:
+                            state.playing && state.playingPath == state.clonePath
+                                ? Icons.stop_rounded
+                                : Icons.play_arrow_rounded,
+                        size: 40,
+                        onTap: () => state.playAudio(state.clonePath!),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Clone result',
+                                style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600)),
+                            if (state.cloneNote != null) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                state.cloneNote!,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 11, color: C.muted),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: state.cloneExporting
+                              ? null
+                              : () => state.exportClone(mp3: false),
+                          icon: const Icon(Icons.download_rounded, size: 18),
+                          label: const Text('Save WAV'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: C.text,
+                            side: BorderSide(color: C.stroke),
+                            backgroundColor: C.card,
+                            shape: const StadiumBorder(),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: state.cloneExporting
+                              ? null
+                              : () => state.exportClone(mp3: true),
+                          icon: const Icon(Icons.download_rounded, size: 18),
+                          label: const Text('Save MP3'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: C.text,
+                            side: BorderSide(color: C.stroke),
+                            backgroundColor: C.card,
+                            shape: const StadiumBorder(),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (state.cloneExportNote != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      state.cloneExportNote!,
+                      style: TextStyle(fontSize: 11, color: C.muted, height: 1.4),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
