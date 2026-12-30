@@ -8,7 +8,7 @@ render tools. Dark "Ocean Blue" studio UI, Myanmar / English interface.
 | Screen | What it does |
 | --- | --- |
 | Get Started | Intro motion video (`assets/intro_motion.html`) as page background, then **Get Started → Permissions → Home** |
-| Home | Studio dashboard with animated ant background |
+| Home | Studio dashboard with animated ant background; animated bottom nav (ant badge + sliding notch) |
 | Video Downloader | Real **yt-dlp** engine for **YouTube + TikTok**, built-in subtitle (`.srt` / `.txt`) saving |
 | Text To Speech | Script upload through the **media picker** (`.srt` / `.vtt` / `.txt`) |
 | Voice Clone | Reference audio via media picker **or the microphone record button**, FFprobe duration + FFmpeg 16 kHz mono WAV |

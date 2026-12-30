@@ -27,6 +27,10 @@
 - `lib/theme.dart` — `C` palette getters switch on `C.apply(grayMode)`; widgets
   that read `C.*` must NOT be `const` (day/night repaint relies on rebuilds).
 - Voice Clone recording: `record` package, `state.toggleReferenceRecording()`.
+- Bottom nav: `lib/widgets/animated_bottom_nav.dart` (notch painter + floating
+  ant badge, easeOutBack slide) wrapped by `StudioBottomNav` in `theme.dart`.
+  Ant mark: `lib/widgets/ant_mark.dart` (also used to render the launcher icons
+  and `assets/ant_logo.png`).
 - Get Started background: `assets/intro_motion.html` in a `WebViewWidget`
   (`webview_flutter`) on Android/iOS, wave fallback on desktop
   (`lib/pages/onboarding_body_io.dart`); web build uses an iframe.

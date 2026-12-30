@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'widgets/animated_bottom_nav.dart';
+
 /// ANT Studio App palette — Black (night), Gray (day) and Ocean Blue.
 ///
 /// The palette is read through getters so the Night Mode switch repaints every
@@ -294,36 +296,7 @@ class StudioBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 68,
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Theme.of(context).dividerColor),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          for (int i = 0; i < _icons.length; i++)
-            InkWell(
-              borderRadius: BorderRadius.circular(999),
-              onTap: () => onChanged(i),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 240),
-                curve: Curves.easeOutCubic,
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: i == index ? C.text : Colors.transparent,
-                ),
-                child: Icon(_icons[i], size: 22, color: i == index ? C.bg : C.muted),
-              ),
-            ),
-        ],
-      ),
-    );
+    return AnimatedBottomNav(index: index, onChanged: onChanged, icons: _icons);
   }
 }
 
