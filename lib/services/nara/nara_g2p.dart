@@ -41,9 +41,6 @@ String naraNormalize(String text) {
 }
 
 final RegExp _latinRun = RegExp("[A-Za-z][A-Za-z']*");
-final RegExp _sylBreak = RegExp(
-  '(?<![$_cons])(?=[$_cons$_indep])|(?<=[$_cons])(?=[$_cons$_indep])(?!(?:[$_cons]$_asat))',
-);
 final RegExp _consOrIndep = RegExp('[$_cons$_indep]');
 
 /// Splits normalized Burmese text into syllable chunks (rules + Latin runs).
@@ -268,8 +265,6 @@ const Set<String> _classifiers = <String>{
   'လက်', 'ပင်', 'အုပ်', 'ထည်', 'ခွန်း', 'လှမ်း', 'ဝိုင်း', 'သျှူး', 'ချောင်',
   'နာရီ', 'မိနစ်', 'လ', 'နှစ်', 'ကြိမ်', 'ဦး', 'ပုဒ်', 'ခန်း', 'တန်း',
 };
-const String _vowelOrFinal = 'ါာိီုူေဲံ့း်';
-const Set<String> _tones = <String>{'ˀ', '˥', '˧', '˩', '˨', '˦'};
 
 bool _titReduces(List<String> chunk, int i) {
   final String nxt = chunk[i + 1];

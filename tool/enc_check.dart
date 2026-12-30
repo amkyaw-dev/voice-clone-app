@@ -2,7 +2,6 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:convert';
 import 'package:myanmar_voice_studio/services/nara/nara_g2p.dart';
-import 'package:myanmar_voice_studio/services/nara/nara_tts.dart';
 import 'package:myanmar_voice_studio/services/nara/nara_onnx.dart';
 
 void main() async {
