@@ -16,6 +16,7 @@ import 'services/model_specs.dart';
 import 'services/model_store.dart';
 import 'services/prefs.dart';
 import 'services/subtitles.dart';
+import 'services/pronunciation.dart';
 import 'services/tts_service.dart';
 
 /// One downloadable model package shown in Settings.
@@ -819,6 +820,12 @@ class StudioState extends ChangeNotifier {
     }
     await previewVoice();
   }
+
+  /// Text exactly as the voice will read it (cues, acronyms, mixed script).
+  String get ttsSpokenText => speechText(ttsText);
+
+  /// Language runs of [ttsSpokenText], used to show the voice split.
+  List<SpeechSegment> get ttsSegments => speechSegments(ttsSpokenText);
 
   /// Live device-TTS preview of the current text (no file written).
   Future<void> previewVoice() async {

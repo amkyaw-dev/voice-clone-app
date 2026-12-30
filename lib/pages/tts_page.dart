@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/pronunciation.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../tutorial.dart';
@@ -21,6 +22,14 @@ class _TtsPageState extends State<TtsPage> {
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  String _languageBadge(List<SpeechSegment> segments) {
+    final int my = segments.where((SpeechSegment s) => s.lang == 'my').length;
+    final int en = segments.length - my;
+    if (my == 0) return 'EN voice';
+    if (en == 0) return 'MY voice';
+    return '$my MY · $en EN';
   }
 
   Future<void> _pickFile() async {
@@ -225,6 +234,53 @@ class _TtsPageState extends State<TtsPage> {
             ),
           ),
         ),
+        if (state.ttsSpokenText != state.ttsText.trim()) ...[
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: StudioCard(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
+              radius: 20,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.record_voice_over_rounded,
+                          size: 15, color: C.muted),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Pronunciation',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.2,
+                          color: C.muted,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        _languageBadge(state.ttsSegments),
+                        style: TextStyle(fontSize: 11, color: C.muted),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    state.ttsSpokenText,
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.65,
+                      color: C.text.withOpacity(0.88),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
