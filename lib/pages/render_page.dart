@@ -112,7 +112,9 @@ class _Segment extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
         margin: const EdgeInsets.all(4),
         alignment: Alignment.center,
         decoration: BoxDecoration(

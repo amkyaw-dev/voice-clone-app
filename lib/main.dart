@@ -20,6 +20,8 @@ class StudioApp extends StatefulWidget {
 
 class _StudioAppState extends State<StudioApp> {
   final StudioState _state = StudioState();
+  late final PageController _pages;
+  int _shownTab = 0;
 
   @override
   void initState() {
@@ -36,11 +38,28 @@ class _StudioAppState extends State<StudioApp> {
     if (tab != null) {
       _state.onboarded = true;
       _state.tab = tab;
+      _shownTab = tab;
+    }
+    _pages = PageController(initialPage: _shownTab);
+    _state.addListener(_onStateChanged);
+  }
+
+  void _onStateChanged() {
+    if (_state.tab == _shownTab) return;
+    _shownTab = _state.tab;
+    if (_pages.hasClients) {
+      _pages.animateToPage(
+        _shownTab,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
     }
   }
 
   @override
   void dispose() {
+    _state.removeListener(_onStateChanged);
+    _pages.dispose();
     _state.dispose();
     super.dispose();
   }
@@ -60,8 +79,9 @@ class _StudioAppState extends State<StudioApp> {
               backgroundColor: C.bg,
               body: SafeArea(
                 bottom: false,
-                child: IndexedStack(
-                  index: _state.tab,
+                child: PageView(
+                  controller: _pages,
+                  physics: const NeverScrollableScrollPhysics(),
                   children: [
                     HomePage(state: _state),
                     DownloaderPage(state: _state),

@@ -193,7 +193,9 @@ class _PlatformToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
         height: 46,
         decoration: BoxDecoration(
           color: active ? C.text : C.card,

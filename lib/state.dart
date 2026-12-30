@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'upload_model.dart';
+
 /// One downloadable model package shown in Settings.
 class ModelPack {
   ModelPack({
@@ -66,6 +68,8 @@ class StudioState extends ChangeNotifier {
   bool generating = false;
   double generateProgress = 0;
   String? generatedPath;
+  String? uploadedName;
+  String? uploadedKind;
 
   // Voice clone
   double refSeconds = 0;
@@ -100,6 +104,23 @@ class StudioState extends ChangeNotifier {
   }
   void setVoice(String v) { ttsVoice = v; notifyListeners(); }
   void setTtsText(String v) { ttsText = v; notifyListeners(); }
+
+  /// Loads an uploaded `.srt` (cues stripped to plain lines) or `.txt` script.
+  void applyUpload(String name, String content) {
+    final bool isSrt = name.toLowerCase().endsWith('.srt');
+    final String text = isSrt ? srtToPlainText(content) : content.trim();
+    uploadedName = name;
+    uploadedKind = isSrt ? 'srt' : 'txt';
+    ttsText = text.length > 1000 ? text.substring(0, 1000) : text;
+    notifyListeners();
+  }
+
+  void clearUpload() {
+    uploadedName = null;
+    uploadedKind = null;
+    ttsText = '';
+    notifyListeners();
+  }
   void setSpeed(String v) { speed = v; notifyListeners(); }
   void setTtsFormat(String v) { ttsFormat = v; notifyListeners(); }
 

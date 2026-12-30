@@ -24,6 +24,16 @@ ThemeData studioTheme() {
     ),
     textTheme: base.textTheme.apply(bodyColor: C.text, displayColor: C.text),
     dividerColor: C.stroke,
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: <TargetPlatform, PageTransitionsBuilder>{
+        TargetPlatform.android: FadeSlideTransitionsBuilder(),
+        TargetPlatform.iOS: FadeSlideTransitionsBuilder(),
+        TargetPlatform.linux: FadeSlideTransitionsBuilder(),
+        TargetPlatform.macOS: FadeSlideTransitionsBuilder(),
+        TargetPlatform.windows: FadeSlideTransitionsBuilder(),
+        TargetPlatform.fuchsia: FadeSlideTransitionsBuilder(),
+      },
+    ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: C.text,
@@ -45,6 +55,33 @@ ThemeData studioTheme() {
       ),
     ),
   );
+}
+
+/// Fade + slight upward slide used for every pushed route and dialog.
+class FadeSlideTransitionsBuilder extends PageTransitionsBuilder {
+  const FadeSlideTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final Animation<double> curved =
+        CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.04),
+          end: Offset.zero,
+        ).animate(curved),
+        child: child,
+      ),
+    );
+  }
 }
 
 /// Round outlined icon button (44 px) used in the headers.
@@ -252,7 +289,9 @@ class StudioBottomNav extends StatelessWidget {
             InkWell(
               borderRadius: BorderRadius.circular(999),
               onTap: () => onChanged(i),
-              child: Container(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(

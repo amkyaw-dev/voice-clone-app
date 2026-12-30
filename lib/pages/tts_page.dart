@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../state.dart';
 import '../theme.dart';
+import '../upload_picker.dart';
 
 class TtsPage extends StatefulWidget {
   const TtsPage({super.key, required this.state});
@@ -19,6 +20,14 @@ class _TtsPageState extends State<TtsPage> {
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickFile() async {
+    final PickedText? picked = await pickTextFile(const <String>['srt', 'txt']);
+    if (picked == null) return;
+    widget.state.applyUpload(picked.name, picked.content);
+    _controller.text = widget.state.ttsText;
+    setState(() {});
   }
 
   @override
@@ -88,7 +97,9 @@ class _TtsPageState extends State<TtsPage> {
               for (final String voice in model.voices)
                 GestureDetector(
                   onTap: () => state.setVoice(voice),
-                  child: Container(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
                     decoration: BoxDecoration(
                       color: state.ttsVoice == voice ? C.text : C.card,
@@ -154,7 +165,66 @@ class _TtsPageState extends State<TtsPage> {
             ),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _pickFile,
+                  icon: const Icon(Icons.upload_file_rounded, size: 18),
+                  label: const Text('Upload File'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: C.text,
+                    side: const BorderSide(color: C.stroke),
+                    backgroundColor: C.card,
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Text('.srt · .txt',
+                  style: TextStyle(fontSize: 12, color: C.muted)),
+            ],
+          ),
+        ),
+        if (state.uploadedName != null) ...[
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: StudioCard(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              radius: 18,
+              child: Row(
+                children: [
+                  Icon(
+                    state.uploadedKind == 'srt'
+                        ? Icons.subtitles_rounded
+                        : Icons.description_outlined,
+                    size: 18,
+                    color: C.ocean,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(state.uploadedName!,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13)),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded, size: 16, color: C.muted),
+                    onPressed: () {
+                      _controller.clear();
+                      state.clearUpload();
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(

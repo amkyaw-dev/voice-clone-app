@@ -1,0 +1,34 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:myanmar_voice_studio/state.dart';
+import 'package:myanmar_voice_studio/upload_model.dart';
+
+void main() {
+  const String srt = '''1
+00:00:01,000 --> 00:00:03,500
+မင်္ဂလာပါ
+
+2
+00:00:04,000 --> 00:00:06,000
+ကျွန်တော် အဆင်ပြေပါတယ်
+''';
+
+  test('srtToPlainText keeps only the spoken lines', () {
+    expect(srtToPlainText(srt), 'မင်္ဂလာပါ\nကျွန်တော် အဆင်ပြေပါတယ်');
+  });
+
+  test('applyUpload loads .srt and .txt scripts', () {
+    final StudioState state = StudioState();
+    state.applyUpload('movie.srt', srt);
+    expect(state.uploadedKind, 'srt');
+    expect(state.uploadedName, 'movie.srt');
+    expect(state.ttsText, 'မင်္ဂလာပါ\nကျွန်တော် အဆင်ပြေပါတယ်');
+
+    state.applyUpload('script.txt', '  နေကောင်းလား  ');
+    expect(state.uploadedKind, 'txt');
+    expect(state.ttsText, 'နေကောင်းလား');
+
+    state.clearUpload();
+    expect(state.uploadedName, isNull);
+    expect(state.ttsText, isEmpty);
+  });
+}
