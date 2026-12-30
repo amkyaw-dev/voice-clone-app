@@ -78,8 +78,24 @@ Future<void> downloadModelPack(
       }
       await part.rename(target.path);
     }
+    await _pruneStaleFiles(spec, root);
   } finally {
     client.close();
+  }
+}
+
+/// Drops weights left behind by an earlier export of the same pack (for
+/// example the old seasonstudio OpenVoice files) plus abandoned `.part` files.
+Future<void> _pruneStaleFiles(ModelPackSpec spec, String root) async {
+  final Directory dir = Directory(root);
+  if (!await dir.exists()) return;
+  final Set<String> keep = spec.files.map((ModelFileSpec f) => f.target).toSet();
+  await for (final FileSystemEntity entity in dir.list(recursive: true)) {
+    if (entity is! File) continue;
+    final String rel = entity.path
+        .substring(dir.path.length + 1)
+        .replaceAll(r'\', '/');
+    if (!keep.contains(rel)) await entity.delete();
   }
 }
 

@@ -1,16 +1,15 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import 'state.dart';
 
 /// Anchors the first-run tutorial can spotlight.
 class TutorialKeys {
-  static final GlobalKey homeDownloader = GlobalKey();
+  static final GlobalKey homeAutoWrite = GlobalKey();
   static final GlobalKey homeTts = GlobalKey();
   static final GlobalKey homeClone = GlobalKey();
   static final GlobalKey bottomNav = GlobalKey();
-  static final GlobalKey downloaderInput = GlobalKey();
+  static final GlobalKey autoWriteRecord = GlobalKey();
   static final GlobalKey ttsGenerate = GlobalKey();
   static final GlobalKey moreList = GlobalKey();
 }
@@ -32,10 +31,9 @@ class TutorialStep {
 
 final List<TutorialStep> kTutorialSteps = <TutorialStep>[
   TutorialStep(
-    key: TutorialKeys.homeDownloader,
-    title: 'Video Downloader',
-    body:
-        'TikTok သို့မဟုတ် YouTube link ထည့်ပြီး video / audio / subtitle ကို save လုပ်ပါ။',
+    key: TutorialKeys.homeAutoWrite,
+    title: 'Auto Write',
+    body: 'မြန်မာစကားပြောပြီး အလိုအလျောက် မှတ်စု ရေးနိုင်ပါတယ်။',
   ),
   TutorialStep(
     key: TutorialKeys.homeTts,
@@ -51,14 +49,14 @@ final List<TutorialStep> kTutorialSteps = <TutorialStep>[
     key: TutorialKeys.bottomNav,
     title: 'Navigation',
     body:
-        'အောက်ဘား ၅ ခုနဲ့ Downloader, TTS, Clone, More ကို အလွယ်တကူ ပြောင်းနိုင်ပါတယ်။',
+        'အောက်ဘား ၅ ခုနဲ့ Auto Write, TTS, Clone, More ကို အလွယ်တကူ ပြောင်းနိုင်ပါတယ်။',
   ),
   TutorialStep(
-    key: TutorialKeys.downloaderInput,
+    key: TutorialKeys.autoWriteRecord,
     tab: 1,
-    title: 'Link ထည့်ရန်',
+    title: 'အသံသွင်းရန်',
     body:
-        'Link ကို ဒီနေရာမှာ paste လုပ်ပါ။ TikTok short link ကိုလည်း လက်ခံပါတယ်။',
+        'Mic ကို နှိပ်ပြီး စကားပြောပါ — စာသားအဖြစ် အလိုအလျောက် ပြောင်းပေးပါမယ်။',
   ),
   TutorialStep(
     key: TutorialKeys.ttsGenerate,
@@ -76,7 +74,7 @@ final List<TutorialStep> kTutorialSteps = <TutorialStep>[
   TutorialStep(
     title: 'အဆင်သင့်ဖြစ်ပါပြီ',
     body:
-        'Try နှိပ်ပြီး Downloader မှာ စတင်စမ်းကြည့်ပါ။ End နှိပ်ရင် ပြန်ရပါမယ်။',
+        'Try နှိပ်ပြီး Auto Write မှာ စတင်စမ်းကြည့်ပါ။ End နှိပ်ရင် ပြန်ရပါမယ်။',
   ),
 ];
 
@@ -91,53 +89,50 @@ class TutorialOverlay extends StatefulWidget {
   State<TutorialOverlay> createState() => _TutorialOverlayState();
 }
 
-class _TutorialOverlayState extends State<TutorialOverlay> {
+class _TutorialOverlayState extends State<TutorialOverlay>
+    with SingleTickerProviderStateMixin {
   final GlobalKey _box = GlobalKey();
   Rect _target = Rect.zero;
-  int _resolving = -1;
-  Timer? _resolveTimer;
+  late final Ticker _tracker;
 
   @override
   void initState() {
     super.initState();
-    _scheduleResolve();
+    _tracker = createTicker(_onFrame)..start();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _followStepTab());
   }
 
   @override
   void didUpdateWidget(covariant TutorialOverlay oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _scheduleResolve();
+    if (oldWidget.state.tutorialStep != widget.state.tutorialStep) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _followStepTab());
+    }
+  }
+
+  @override
+  void dispose() {
+    _tracker.dispose();
+    super.dispose();
   }
 
   TutorialStep get _step => kTutorialSteps[
       widget.state.tutorialStep.clamp(0, kTutorialSteps.length - 1)];
 
-  /// Switches to the step's tab, then re-measures the target once the page
-  /// animation has settled.
-  void _scheduleResolve() {
-    if (_resolving == widget.state.tutorialStep) return;
-    _resolving = widget.state.tutorialStep;
-    _resolveTimer?.cancel();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final TutorialStep step = _step;
-      if (widget.state.tab != step.tab) {
-        widget.state.go(step.tab);
-        _resolveTimer = Timer(const Duration(milliseconds: 420), () {
-          if (mounted) setState(() {});
-        });
-      } else {
-        _resolveTimer = Timer(const Duration(milliseconds: 80), () {
-          if (mounted) setState(() {});
-        });
-      }
-    });
+  /// Switches to the tab the current step spotlights; the per-frame tracker
+  /// picks the widget up as soon as it is laid out.
+  void _followStepTab() {
+    if (!mounted) return;
+    final TutorialStep step = _step;
+    if (widget.state.tab != step.tab) widget.state.go(step.tab);
   }
 
-  @override
-  void dispose() {
-    _resolveTimer?.cancel();
-    super.dispose();
+  /// Re-measures the spotlight target every frame so the ring stays wrapped
+  /// around the live widget box while a page transition or scroll moves it.
+  void _onFrame(Duration _) {
+    if (!mounted) return;
+    final Rect measured = _measure();
+    if (measured != _target) setState(() => _target = measured);
   }
 
   Rect _measure() {
@@ -159,7 +154,6 @@ class _TutorialOverlayState extends State<TutorialOverlay> {
       return;
     }
     s.tutorialStep++;
-    _resolving = -1;
     s.notifyListeners();
   }
 
@@ -170,10 +164,6 @@ class _TutorialOverlayState extends State<TutorialOverlay> {
 
   @override
   Widget build(BuildContext context) {
-    final Rect measured = _measure();
-    if (measured != _target) {
-      _target = measured;
-    }
     final TutorialStep step = _step;
     final bool last = widget.state.tutorialStep >= kTutorialSteps.length - 1;
 
@@ -199,7 +189,10 @@ class _TutorialOverlayState extends State<TutorialOverlay> {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () {},
-                  child: _Spotlight(rect: _target),
+                  child: _Spotlight(
+                    rect: _target,
+                    step: widget.state.tutorialStep,
+                  ),
                 ),
               ),
               AnimatedPositioned(
@@ -389,28 +382,30 @@ class _TutorialCard extends StatelessWidget {
 
 /// Scrim with a moving cut-out plus a pulsing ring around the target.
 ///
-/// The pulse is sampled at [pulseFps] and painted on its own small layer, so
-/// only the ring's bounding box repaints rather than the whole screen on every
-/// vsync. The scrim repaints only while the cut-out slides between steps.
+/// The pulse runs on its own vsync-driven controller and paints inside a
+/// small layer, so only the ring repaints rather than the whole screen. The
+/// cut-out slides when the step changes and snaps otherwise, keeping the
+/// highlight frame glued to the widget it wraps.
 class _Spotlight extends StatefulWidget {
-  const _Spotlight({required this.rect});
+  const _Spotlight({required this.rect, required this.step});
   final Rect rect;
+
+  /// Tutorial step the rect belongs to; a new step slides the cut-out.
+  final int step;
 
   @override
   State<_Spotlight> createState() => _SpotlightState();
 }
 
-class _SpotlightState extends State<_Spotlight>
-    with SingleTickerProviderStateMixin {
-  static const int pulseFps = 20;
-  static const int pulsePeriodMs = 1300;
-
-  final ValueNotifier<double> _pulse = ValueNotifier<double>(0);
-  Timer? _pulseTimer;
+class _SpotlightState extends State<_Spotlight> with TickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1300),
+  )..repeat();
 
   late final AnimationController _move = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 420),
+    duration: const Duration(milliseconds: 320),
     value: 1,
   );
 
@@ -418,33 +413,23 @@ class _SpotlightState extends State<_Spotlight>
   late Rect _to = widget.rect;
 
   @override
-  void initState() {
-    super.initState();
-    _pulseTimer = Timer.periodic(
-      const Duration(milliseconds: 1000 ~/ pulseFps),
-      (Timer _) {
-        if (!mounted || widget.rect == Rect.zero) return;
-        _pulse.value =
-            (DateTime.now().millisecondsSinceEpoch % pulsePeriodMs) /
-                pulsePeriodMs;
-      },
-    );
-  }
-
-  @override
   void didUpdateWidget(covariant _Spotlight oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.rect != widget.rect) {
-      _from =
-          Rect.lerp(_from, _to, Curves.easeOutCubic.transform(_move.value))!;
+    if (oldWidget.rect == widget.rect) return;
+    if (oldWidget.step != widget.step) {
+      _from = _current;
       _to = widget.rect;
       _move.forward(from: 0);
+    } else {
+      _move.stop();
+      _move.value = 1;
+      _from = widget.rect;
+      _to = widget.rect;
     }
   }
 
   @override
   void dispose() {
-    _pulseTimer?.cancel();
     _pulse.dispose();
     _move.dispose();
     super.dispose();

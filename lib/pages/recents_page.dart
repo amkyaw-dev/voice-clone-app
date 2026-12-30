@@ -24,12 +24,21 @@ class _RecentsPageState extends State<RecentsPage> {
         .addPostFrameCallback((_) => widget.state.refreshOutputs());
   }
 
+  Future<void> _delete(BuildContext context, OutputFile file) async {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    await widget.state.removeOutput(file);
+    messenger.showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+        content: Text('${file.name} ကို ဖျက်လိုက်ပါပြီ'),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final StudioState state = widget.state;
-    final List<OutputFile> files = widget.audioOnly
-        ? state.outputs.where((OutputFile f) => f.isAudio).toList()
-        : state.outputs;
     return Scaffold(
       appBar: AppBar(
         backgroundColor: C.bg,
@@ -53,6 +62,9 @@ class _RecentsPageState extends State<RecentsPage> {
           AnimatedBuilder(
             animation: state,
             builder: (BuildContext context, Widget? _) {
+              final List<OutputFile> files = widget.audioOnly
+                  ? state.outputs.where((OutputFile f) => f.isAudio).toList()
+                  : state.outputs;
               if (!state.outputsLoaded) {
                 return Center(
                   child: Text('Loading…',
@@ -119,7 +131,7 @@ class _RecentsPageState extends State<RecentsPage> {
                           icon: Icon(Icons.delete_outline_rounded,
                               size: 18, color: C.muted),
                           tooltip: 'Delete',
-                          onPressed: () => state.removeOutput(f),
+                          onPressed: () => _delete(context, f),
                         ),
                       ],
                     ),

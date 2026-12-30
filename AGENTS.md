@@ -45,8 +45,25 @@
   (`webview_flutter`) on Android/iOS, wave fallback on desktop
   (`lib/pages/onboarding_body_io.dart`); web build uses an iframe.
 - Flow: Get Started -> PermissionGate -> Home (`lib/main.dart`).
-  Deep links: `?screen=downloader|tts|clone|more|settings`.
-- Web build is a demo only (downloader/FFmpeg stubs); Android is the target.
+  Deep links: `?screen=autowrite|tts|clone|more|settings` (`downloader` kept as
+  an alias for tab 1); a tab deep link also sets `tutorialDone` so the first-run
+  walkthrough does not cover the linked screen.
+- Auto Write (tab 1, `lib/pages/auto_write_page.dart`) replaced the old
+  Downloader page (deleted). Speech → text on Android via the `asr` model pack
+  (`SajayR/omniasr-ctc-300m-forced-aligner`, int8 Wav2Vec2ForCTC):
+  `asr_service*.dart` decodes the recorded 16 kHz WAV, normalises it, runs
+  `onnx/model_quantized.onnx` in an isolate and greedy-decodes CTC
+  (`asr_ctc.dart`, `|` -> space, `<pad>` = blank). Notes live in
+  `notes_store*.dart` (`notes.json` in the output dir; in-memory on web).
+  The Downloader UI is gone but the dlp worker/`DlpService` and the
+  `StudioState` download helpers stay (bot/inbox flow, auth).
+- Voice Clone: OpenVoice V2 ONNX from `Hinotsuba/OpenVoice-ONNX-v2` —
+  `tone_extract.onnx` (256-d speaker embedding) + `tone_color.onnx`, loaded by
+  `lib/services/nara/nara_openvoice.dart`. STFT parity with NumPy (reflect pad
+  without edge repeat) is covered by `test/dsp_test.dart`.
+- Web build is a demo only (no ONNX/recorder on web; FFmpeg stubs); Android is
+  the target. Desktop checks: `ORT_LIBRARY_PATH=... dart run tool/asr_check.dart
+  <packDir> <wav>` (the Python `onnxruntime` wheel ships a usable Linux `.so`).
 
 ## Build / verify
 ```bash

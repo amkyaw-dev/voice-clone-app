@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'pages/auth_page.dart';
 import 'pages/clone_page.dart';
-import 'pages/downloader_page.dart';
+import 'pages/auto_write_page.dart';
 import 'pages/home_page.dart';
 import 'pages/more_page.dart';
 import 'pages/onboarding_page.dart';
@@ -52,6 +52,7 @@ class _StudioAppState extends State<StudioApp> with WidgetsBindingObserver {
     const Map<String, int> screens = {
       'home': 0,
       'downloader': 1,
+      'autowrite': 1,
       'tts': 2,
       'clone': 3,
       'more': 4,
@@ -86,6 +87,7 @@ class _StudioAppState extends State<StudioApp> with WidgetsBindingObserver {
       _state.microphoneGranted = true;
       _state.onboarded = true;
       _state.authed = true;
+      _state.tutorialDone = true;
       _state.tab = tab;
       _shownTab = tab;
       _state.settingsAsRoot = screen == 'settings';
@@ -187,7 +189,7 @@ class _StudioAppState extends State<StudioApp> with WidgetsBindingObserver {
               physics: const NeverScrollableScrollPhysics(),
               children: [
                 HomePage(state: _state),
-                DownloaderPage(state: _state),
+                AutoWritePage(state: _state),
                 TtsPage(state: _state),
                 ClonePage(state: _state),
                 MorePage(state: _state),

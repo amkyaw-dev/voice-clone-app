@@ -206,6 +206,14 @@ class _TtsPageState extends State<TtsPage> {
             radius: 26,
             child: Column(
               children: [
+                if (state.uploadedKind != null)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 8, left: 2),
+                      child: _FormatBadge(kind: state.uploadedKind!),
+                    ),
+                  ),
                 Row(
                   children: [
                     Expanded(
@@ -511,6 +519,48 @@ class _MenuItem extends StatelessWidget {
       leading: Icon(icon, color: C.text, size: 20),
       title: Text(label, style: const TextStyle(fontSize: 15)),
       onTap: onTap,
+    );
+  }
+}
+
+
+/// Shows which file the text box was filled from, e.g. `SRT format`.
+class _FormatBadge extends StatelessWidget {
+  const _FormatBadge({required this.kind});
+
+  /// `srt`, `vtt` or `txt`.
+  final String kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool subtitles = kind == 'srt' || kind == 'vtt';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: C.ocean.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: C.ocean.withOpacity(0.45)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            subtitles ? Icons.subtitles_rounded : Icons.description_outlined,
+            size: 13,
+            color: C.ocean,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            '${kind.toUpperCase()} format',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.3,
+              color: C.ocean,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

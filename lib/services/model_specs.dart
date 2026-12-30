@@ -74,7 +74,11 @@ const Map<String, (String, String)> kModelPackLabels =
   ),
   'openvoice': (
     'OpenVoice · Tone Converter',
-    'ONNX converter for voice cloning on-device'
+    'tone_extract + tone_color (OpenVoice V2 ONNX)'
+  ),
+  'asr': (
+    'Auto Write · Speech to Text',
+    'omniASR-CTC-300M int8 ONNX — Myanmar + multilingual'
   ),
 };
 
@@ -118,13 +122,25 @@ const Map<String, ModelPackSpec> kModelPackSpecs = <String, ModelPackSpec>{
   // No 'myanmar_tts' pack: the Myanmar TTS voices run on the Nara Mini v1
   // ONNX engine (tts_service_io.dart). The old StableTTS .pt weights cannot
   // run on Android, so they are not downloadable.
+  // OpenVoice V2 tone color converter (speaker encoder + tone converter).
   'openvoice': ModelPackSpec(
     id: 'openvoice',
-    repo: 'seasonstudio/openvoice_tone_clone_onnx',
+    repo: 'Hinotsuba/OpenVoice-ONNX-v2',
     files: <ModelFileSpec>[
-      ModelFileSpec('tone_clone_model.onnx', 127891564),
-      ModelFileSpec('tone_color_extract_model.onnx', 3257992),
-      ModelFileSpec('configuration.json', 877),
+      ModelFileSpec('tone_color.onnx', 157196170),
+      ModelFileSpec('tone_extract.onnx', 3364792),
+      ModelFileSpec('tone_config.json', 838),
+    ],
+  ),
+  // On-device speech recognition for the Auto Writing page. The int8 ONNX
+  // export keeps the CTC-300M model small enough to download on a phone.
+  'asr': ModelPackSpec(
+    id: 'asr',
+    repo: 'SajayR/omniasr-ctc-300m-forced-aligner',
+    files: <ModelFileSpec>[
+      ModelFileSpec('onnx/model_quantized.onnx', 366697972),
+      ModelFileSpec('vocab.json', 134444),
+      ModelFileSpec('preprocessor_config.json', 213),
     ],
   ),
 };

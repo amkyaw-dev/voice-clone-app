@@ -338,7 +338,7 @@ class StudioBottomNav extends StatelessWidget {
 
   static const List<IconData> _icons = [
     Icons.home_rounded,
-    Icons.download_rounded,
+    Icons.edit_note_rounded,
     Icons.graphic_eq_rounded,
     Icons.mic_none_rounded,
     Icons.grid_view_rounded,

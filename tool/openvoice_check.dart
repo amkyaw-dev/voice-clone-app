@@ -14,17 +14,17 @@ void main() async {
   final Float32List mag = stftMagnitude(normalizeLevel(Float32List.fromList(src220x)), nfft: 1024, hop: 256);
   File('/tmp/dart_mag.bin').writeAsBytesSync(mag.buffer.asUint8List());
   {
-    final es = OrtSession.open('/tmp/ovonnx/tone_color_extract_model.onnx', threads: 1);
-    final so = es.run({'input': OrtInput.float32(mag, [1, 167, 513])}, ['632']);
-    final Float32List st = so['632']!.floats!;
+    final es = OrtSession.open('/tmp/ovonnx/tone_extract.onnx', threads: 1);
+    final so = es.run({'input': OrtInput.float32(mag, [1, 167, 513])}, ['tone_embedding']);
+    final Float32List st = so['tone_embedding']!.floats!;
     File('/tmp/dart_style.bin').writeAsBytesSync(st.buffer.asUint8List());
     print('style head ${st.take(6).toList()} norm ${st.fold<double>(0,(a,b)=>b.abs()>a?b.abs():a)}');
     es.dispose();
   }
   final t0 = DateTime.now();
   final wav = await openVoiceCloneWav(
-    extractModelPath: '/tmp/ovonnx/tone_color_extract_model.onnx',
-    cloneModelPath: '/tmp/ovonnx/tone_clone_model.onnx',
+    extractModelPath: '/tmp/ovonnx/tone_extract.onnx',
+    colorModelPath: '/tmp/ovonnx/tone_color.onnx',
     sourceAudio: src.samples,
     sourceRate: src.rate,
     refAudio: ref.samples,

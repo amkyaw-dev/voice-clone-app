@@ -92,15 +92,35 @@ Float32List _fftMagnitude(Float32List real) {
   final int bins = n ~/ 2 + 1;
   final Float32List mag = Float32List(bins);
   for (int k = 0; k < bins; k++) {
-    mag[k] = math.sqrt(re[k] * re[k] + im[k] * im[k]);
+    mag[k] = math.sqrt(re[k] * re[k] + im[k] * im[k] + 1e-6);
   }
   return mag;
 }
 
+/// Mirrors [x] by [pad] samples on both sides without repeating the edge
+/// sample (numpy/torch `mode='reflect'`).
+Float32List reflectPad(Float32List x, int pad) {
+  final int n = x.length;
+  if (n <= 1 || pad <= 0) return x;
+  final Float32List out = Float32List(n + 2 * pad);
+  for (int i = 0; i < out.length; i++) {
+    int idx = i - pad;
+    while (idx < 0 || idx >= n) {
+      if (idx < 0) idx = -idx;
+      if (idx >= n) idx = 2 * n - 2 - idx;
+    }
+    out[i] = x[idx];
+  }
+  return out;
+}
+
 /// STFT magnitude spectrogram, channels-last: `frames x (nfft~/2+1)`.
-/// Mirrors `spectrogram_torch(center=false, onesided=true)`.
-Float32List stftMagnitude(Float32List x, {int nfft = 1024, int hop = 256}) {
+/// Mirrors `spectrogram_torch(center=false, onesided=true)`; [pad] adds the
+/// reflect padding upstream applies on both sides.
+Float32List stftMagnitude(Float32List x,
+    {int nfft = 1024, int hop = 256, int pad = 0}) {
   final int bins = nfft ~/ 2 + 1;
+  x = reflectPad(x, pad);
   if (x.length < nfft) {
     final Float32List padded = Float32List(nfft)..setAll(0, x);
     x = padded;
@@ -116,9 +136,6 @@ Float32List stftMagnitude(Float32List x, {int nfft = 1024, int hop = 256}) {
     }
     final Float32List mag = _fftMagnitude(frameBuf);
     out.setRange(f * bins, f * bins + bins, mag);
-  }
-  for (int i = 0; i < out.length; i++) {
-    out[i] += 1e-6;
   }
   return out;
 }

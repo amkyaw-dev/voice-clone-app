@@ -66,10 +66,10 @@ class _HomePageState extends State<HomePage> {
             childAspectRatio: 1.05,
             children: [
               _FeatureCard(
-                key: TutorialKeys.homeDownloader,
-                icon: Icons.download_rounded,
-                title: state.t('home.downloader'),
-                subtitle: state.t('home.downloaderSub'),
+                key: TutorialKeys.homeAutoWrite,
+                icon: Icons.edit_note_rounded,
+                title: state.t('home.autowrite'),
+                subtitle: state.t('home.autowriteSub'),
                 onTap: () => state.go(1),
               ),
               _FeatureCard(

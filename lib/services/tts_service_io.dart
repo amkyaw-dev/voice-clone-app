@@ -179,8 +179,8 @@ Future<TtsResult> cloneVoice({
         decodeWav16(File(refPath).readAsBytesSync());
     final String packDir = await modelPackPath(ovSpec);
     final Uint8List wav = await openVoiceCloneWav(
-      extractModelPath: '$packDir/tone_color_extract_model.onnx',
-      cloneModelPath: '$packDir/tone_clone_model.onnx',
+      extractModelPath: '$packDir/tone_extract.onnx',
+      colorModelPath: '$packDir/tone_color.onnx',
       sourceAudio: src,
       sourceRate: srcRate,
       refAudio: ref,

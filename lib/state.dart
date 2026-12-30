@@ -15,6 +15,7 @@ import 'permissions.dart';
 import 'services/dlp_service.dart';
 import 'services/ffmpeg_service.dart';
 import 'services/file_store.dart';
+import 'services/html_capture.dart';
 import 'services/media_picker.dart';
 import 'services/model_specs.dart';
 import 'services/model_store.dart';
@@ -82,7 +83,8 @@ final List<ModelPack> kModelPacks = <ModelPack>[
   _pack('nara_thazin', 'Nara Mini v1', '190 MB'),
   _pack('nara_ko_banyar', 'Nara Mini v1', '190 MB'),
   _pack('nara_htet_myat', 'Nara Mini v1', '190 MB'),
-  _pack('openvoice', 'Voice Clone', '125 MB'),
+  _pack('openvoice', 'Voice Clone', '160 MB'),
+  _pack('asr', 'Auto Write', '350 MB'),
 ];
 
 /// App-wide state: navigation, onboarding and the live studio inputs.
@@ -1026,29 +1028,35 @@ class StudioState extends ChangeNotifier {
         }
         htmlCode = fetched;
       }
-      final RenderObject? ro = previewKey.currentContext?.findRenderObject();
-      if (ro == null || ro is! RenderRepaintBoundary) {
-        renderError = 'Preview did not build yet — try again.';
-        return;
-      }
       final List<String> parts =
           renderResolution.replaceAll(' ', '').split('×');
       final int outW = int.tryParse(parts.first) ?? 1080;
       final int outH = parts.length > 1
           ? (int.tryParse(parts[1]) ?? 1920)
           : outW * 16 ~/ 9;
-      final Size logical = ro.size;
-      final double pixelRatio = logical.width > 0
-          ? (outW / logical.width)
-          : 3.0;
-      final ui.Image image =
-          await ro.toImage(pixelRatio: pixelRatio);
-      final ByteData? png =
-          await image.toByteData(format: ui.ImageByteFormat.png);
-      image.dispose();
-      if (png == null) {
-        renderError = 'Could not capture the HTML preview.';
-        return;
+      // Prefer the browser engine's own pixels (Android WebView); the text
+      // slide under the preview is the fallback when no WebView is on screen.
+      Uint8List? framePng = await captureBrowserPng();
+      if (framePng == null) {
+        final RenderObject? ro = previewKey.currentContext?.findRenderObject();
+        if (ro == null || ro is! RenderRepaintBoundary) {
+          renderError = 'Preview did not build yet — try again.';
+          return;
+        }
+        final Size logical = ro.size;
+        final double pixelRatio = logical.width > 0
+            ? (outW / logical.width)
+            : 3.0;
+        final ui.Image image =
+            await ro.toImage(pixelRatio: pixelRatio);
+        final ByteData? png =
+            await image.toByteData(format: ui.ImageByteFormat.png);
+        image.dispose();
+        if (png == null) {
+          renderError = 'Could not capture the HTML preview.';
+          return;
+        }
+        framePng = png.buffer.asUint8List();
       }
       String? audio;
       switch (renderAudioSource) {
@@ -1064,7 +1072,7 @@ class StudioState extends ChangeNotifier {
       final String out =
           '$dir/render_${DateTime.now().millisecondsSinceEpoch}.mp4';
       final RenderResult res = await renderToFile(
-        framePng: png.buffer.asUint8List(),
+        framePng: framePng,
         width: outW,
         height: outH,
         fps: renderFps,

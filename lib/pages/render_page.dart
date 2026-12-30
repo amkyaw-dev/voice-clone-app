@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/html_snippet.dart';
 import '../state.dart';
+import '../widgets/html_preview.dart';
 import '../theme.dart';
 import '../widgets/ant_background.dart';
 
@@ -287,16 +288,14 @@ class _RenderPageState extends State<RenderPage> {
                   GestureDetector(
                     onTap: _openPreview,
                     behavior: HitTestBehavior.opaque,
-                    child: RepaintBoundary(
-                      key: _previewKey,
-                      child: _SlidePreview(
-                        html: state.htmlCode,
-                        emptyHint: state.renderSource == 1
-                            ? state.renderUrl.trim().isEmpty
-                                ? 'URL ထည့်ပြီး render လုပ်ပါ'
-                                : 'URL Import — loading…'
-                            : 'HTML မထည့်ရသေးပါ',
-                      ),
+                    child: _SlidePreview(
+                      html: state.htmlCode,
+                      captureKey: _previewKey,
+                      emptyHint: state.renderSource == 1
+                          ? state.renderUrl.trim().isEmpty
+                              ? 'URL ထည့်ပြီး render လုပ်ပါ'
+                              : 'URL Import — loading…'
+                          : 'HTML မထည့်ရသေးပါ',
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -529,6 +528,7 @@ class _SlidePreview extends StatelessWidget {
     required this.html,
     required this.emptyHint,
     this.width = 240,
+    this.captureKey,
   });
 
   final String html;
@@ -536,6 +536,11 @@ class _SlidePreview extends StatelessWidget {
 
   /// Design width; height and padding follow the 9:16 portrait ratio.
   final double width;
+
+  /// Marks the Flutter-rendered slide the MP4 renderer captures. It is painted
+  /// underneath the live browser preview (a WebView's pixels are not part of
+  /// Flutter's layer tree), so the capture also works without a WebView.
+  final GlobalKey? captureKey;
 
   @override
   Widget build(BuildContext context) {
@@ -547,35 +552,54 @@ class _SlidePreview extends StatelessWidget {
         child: Container(
           width: width,
           height: 426.7 * unit,
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFF101826), Color(0xFF0A0F1A)],
-            ),
-          ),
-          child: Padding(
-            padding: EdgeInsets.all(22 * unit),
-            child: empty
-                ? Center(
-                    child: Text(
-                      emptyHint,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontSize: 13 * unit,
-                          color: C.muted,
-                          height: 1.5),
-                    ),
-                  )
-                : FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: SizedBox(
-                      width: 196 * unit,
-                      child: HtmlSnippetView(html),
-                    ),
+          color: const Color(0xFF0A0F1A),
+          child: empty
+              ? Center(
+                  child: Text(
+                    emptyHint,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                        fontSize: 13 * unit, color: C.muted, height: 1.5),
                   ),
-          ),
+                )
+              : Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[
+                    if (captureKey != null)
+                      RepaintBoundary(
+                        key: captureKey,
+                        child: _CaptureSlide(html: html, unit: unit),
+                      ),
+                    HtmlPreview(html: html),
+                  ],
+                ),
         ),
+      ),
+    );
+  }
+}
+
+/// Text-rendered slide used when no browser view can be captured.
+class _CaptureSlide extends StatelessWidget {
+  const _CaptureSlide({required this.html, required this.unit});
+
+  final String html;
+  final double unit;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF101826), Color(0xFF0A0F1A)],
+        ),
+      ),
+      padding: EdgeInsets.all(22 * unit),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: SizedBox(width: 196 * unit, child: HtmlSnippetView(html)),
       ),
     );
   }
