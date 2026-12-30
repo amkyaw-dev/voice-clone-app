@@ -29,7 +29,7 @@ class AuthResult {
 class AuthConfig {
   const AuthConfig({
     this.followAccount = 'amkyaw.dev1',
-    this.postAccount = 'amkyaw.dev',
+    this.postAccount = 'amkyaw.dev1',
     this.postIds = const <String>[],
   });
 

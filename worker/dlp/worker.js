@@ -34,7 +34,7 @@ const MOBILE_UA =
 
 // Auth page accounts (overridable per deployment: AUTH_FOLLOW_ACCOUNT / AUTH_POST_ACCOUNT)
 const authFollowAccount = (env) => `${env.AUTH_FOLLOW_ACCOUNT || 'amkyaw.dev1'}`.trim().toLowerCase().replace(/^@/, '');
-const authPostAccount = (env) => `${env.AUTH_POST_ACCOUNT || 'amkyaw.dev'}`.trim().toLowerCase().replace(/^@/, '');
+const authPostAccount = (env) => `${env.AUTH_POST_ACCOUNT || 'amkyaw.dev1'}`.trim().toLowerCase().replace(/^@/, '');
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
