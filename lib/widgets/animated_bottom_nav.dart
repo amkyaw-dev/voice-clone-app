@@ -29,7 +29,7 @@ class _AnimatedBottomNavState extends State<AnimatedBottomNav>
     with SingleTickerProviderStateMixin {
   static const double _barTop = 34;
   static const double _barHeight = 62;
-  static const double _badgeRadius = 26;
+  static const double _badgeRadius = 23;
 
   late final AnimationController _controller = AnimationController(
     vsync: this,
@@ -185,7 +185,7 @@ class _AntBadgePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.translate(size.width / 2, size.height / 2 + size.height * 0.02);
-    canvas.scale(size.width / 150 * 0.95);
+    canvas.scale(size.width / 150 * 0.82);
     paintAntMark(canvas, color);
     canvas.restore();
   }
