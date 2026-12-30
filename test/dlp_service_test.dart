@@ -18,7 +18,8 @@ void main() {
     expect(job.platform, 'tiktok');
     expect(job.title, 'Scramble up ur name');
     expect(job.size, 1928600);
-    expect(job.fileName, 'ANT_Bot_1767000000000_tiktok-6718335390845095173.mp4');
+    expect(
+        job.fileName, 'ANT_Bot_1767000000000_tiktok-6718335390845095173.mp4');
   });
 
   test('missing fields fall back to safe defaults', () {
@@ -30,7 +31,8 @@ void main() {
     expect(job.fileName.contains('/'), isFalse);
   });
 
-  test('download url targets the worker download endpoint with the api key', () {
+  test('download url targets the worker download endpoint with the api key',
+      () {
     final String url = DlpService.downloadUrl('https://vm.tiktok.com/abc/');
     expect(url, startsWith('${DlpService.base}/api/download?url='));
     expect(url, contains('vm.tiktok.com%2Fabc%2F'));

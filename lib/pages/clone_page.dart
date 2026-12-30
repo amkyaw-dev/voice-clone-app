@@ -28,6 +28,63 @@ class _ClonePageState extends State<ClonePage> {
     super.dispose();
   }
 
+  Future<void> _menu() async {
+    final StudioState state = widget.state;
+    final String? action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: C.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (BuildContext context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            ListTile(
+              leading: Icon(Icons.upload_rounded, color: C.text, size: 20),
+              title: const Text('Replace reference audio',
+                  style: TextStyle(fontSize: 15)),
+              onTap: () => Navigator.pop(context, 'upload'),
+            ),
+            ListTile(
+              leading: Icon(Icons.mic_none_rounded, color: C.text, size: 20),
+              title: const Text('Record reference audio',
+                  style: TextStyle(fontSize: 15)),
+              onTap: () => Navigator.pop(context, 'record'),
+            ),
+            ListTile(
+              leading:
+                  Icon(Icons.delete_outline_rounded, color: C.text, size: 20),
+              title: const Text('Remove reference audio',
+                  style: TextStyle(fontSize: 15)),
+              onTap: () => Navigator.pop(context, 'clear'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case 'upload':
+        await state.pickReferenceAudio();
+      case 'record':
+        await state.toggleReferenceRecording();
+      case 'clear':
+        state.clearReference();
+    }
+  }
+
+  void _playReference() {
+    final StudioState state = widget.state;
+    if (state.refAudioPath == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Reference audio မရှိသေးပါ။')),
+      );
+      return;
+    }
+    state.playAudio(state.refAudioPath!);
+  }
+
   @override
   Widget build(BuildContext context) {
     final StudioState state = widget.state;
@@ -36,7 +93,9 @@ class _ClonePageState extends State<ClonePage> {
       children: [
         PageHeader(
           title: state.t('clone.title'),
-          actions: [RoundIconButton(icon: Icons.more_horiz_rounded, onTap: () {})],
+          actions: [
+            RoundIconButton(icon: Icons.more_horiz_rounded, onTap: _menu),
+          ],
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -51,7 +110,8 @@ class _ClonePageState extends State<ClonePage> {
                       Text(state.refAudioName ?? state.t('clone.ref'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                          style: const TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 4),
                       Text(
                         '00:00 / ${_duration(state.refSeconds)}',
@@ -67,9 +127,19 @@ class _ClonePageState extends State<ClonePage> {
                     ],
                   ),
                 ),
-                DarkIconButton(icon: Icons.play_arrow_rounded, size: 40, onTap: () {}),
+                DarkIconButton(
+                  icon: state.playing && state.playingPath == state.refAudioPath
+                      ? Icons.stop_rounded
+                      : Icons.play_arrow_rounded,
+                  size: 40,
+                  onTap: _playReference,
+                ),
                 const SizedBox(width: 8),
-                DarkIconButton(icon: Icons.more_horiz_rounded, size: 40, onTap: () {}),
+                DarkIconButton(
+                  icon: Icons.more_horiz_rounded,
+                  size: 40,
+                  onTap: _menu,
+                ),
               ],
             ),
           ),
@@ -81,7 +151,9 @@ class _ClonePageState extends State<ClonePage> {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: state.refLoading ? null : () => state.pickReferenceAudio(),
+                  onPressed: state.refLoading
+                      ? null
+                      : () => state.pickReferenceAudio(),
                   icon: const Icon(Icons.upload_rounded, size: 18),
                   label: Text(state.t('clone.upload')),
                   style: OutlinedButton.styleFrom(
@@ -96,9 +168,13 @@ class _ClonePageState extends State<ClonePage> {
               const SizedBox(width: 12),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: state.refLoading ? null : () => state.toggleReferenceRecording(),
+                  onPressed: state.refLoading
+                      ? null
+                      : () => state.toggleReferenceRecording(),
                   icon: Icon(
-                    state.recording ? Icons.stop_rounded : Icons.mic_none_rounded,
+                    state.recording
+                        ? Icons.stop_rounded
+                        : Icons.mic_none_rounded,
                     size: 18,
                     color: state.recording ? C.ocean : C.text,
                   ),
@@ -169,7 +245,9 @@ class _ClonePageState extends State<ClonePage> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: PillButton(
-            label: state.cloned ? state.t('clone.done') : state.t('clone.generate'),
+            label: state.cloned
+                ? state.t('clone.done')
+                : state.t('clone.generate'),
             busy: state.cloning,
             onTap: state.runClone,
           ),

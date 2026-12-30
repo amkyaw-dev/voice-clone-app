@@ -24,64 +24,75 @@ class SettingsPage extends StatelessWidget {
             child: IgnorePointer(child: AntBackground(count: 6)),
           ),
           AnimatedBuilder(
-        animation: state,
-        builder: (context, _) {
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-            children: [
-              _SectionTitle(state.t('settings.section')),
-              _ChoiceCard(
-                label: state.t('settings.language'),
-                icon: Icons.translate_rounded,
-                options: [state.t('settings.myanmar'), state.t('settings.english')],
-                selectedIndex: state.lang == 'my' ? 0 : 1,
-                onSelected: (int i) => state.setLang(i == 0 ? 'my' : 'en'),
-              ),
-              const SizedBox(height: 10),
-              _ChoiceCard(
-                label: state.t('settings.nightMode'),
-                icon: Icons.dark_mode_outlined,
-                options: [state.t('settings.black'), state.t('settings.gray')],
-                selectedIndex: state.grayMode ? 1 : 0,
-                onSelected: (int i) => state.setGrayMode(i == 1),
-              ),
-              const SizedBox(height: 10),
-              _PermissionCard(state: state),
-              const SizedBox(height: 18),
-              _SectionTitle(state.t('settings.documents')),
-              _NavRow(
-                icon: Icons.cloud_download_outlined,
-                title: state.t('models.title'),
-                onTap: () => _openModels(context, state, null),
-              ),
-              _NavRow(
-                icon: Icons.palette_outlined,
-                title: state.t('settings.uiDesign'),
-                onTap: () => _open(context, state.t('settings.uiDesign'),
-                    '3 colours only — Black · Gray · Ocean Blue\n\n'
-                    'Background #000000, card #151515, hairline #2A2A2A\n'
-                    'Radius 28 cards · 999 pills · white primary button\n'
-                    'Type: title 32 / card 16 / caption 12\n'
-                    'Navigation: floating pill bar with 5 icons'),
-              ),
-              const SizedBox(height: 18),
-              _SectionTitle(state.t('settings.admin')),
-              const _InfoRow(icon: Icons.person_outline_rounded, title: 'Aung Myo Kyaw'),
-              const _InfoRow(icon: Icons.business_center_outlined, title: 'AmkyawDev'),
-              _CopyRow(
-                icon: Icons.send_rounded,
-                label: state.t('settings.telegram'),
-                copyValue: '@amkyawdev',
-              ),
-              _CopyRow(
-                icon: Icons.music_note_rounded,
-                label: state.t('settings.tiktok'),
-                copyValue: '@amkyaw.dev1',
-              ),
-            ],
-          );
-        },
-      ),
+            animation: state,
+            builder: (context, _) {
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+                children: [
+                  _SectionTitle(state.t('settings.section')),
+                  _ChoiceCard(
+                    label: state.t('settings.language'),
+                    icon: Icons.translate_rounded,
+                    options: [
+                      state.t('settings.myanmar'),
+                      state.t('settings.english')
+                    ],
+                    selectedIndex: state.lang == 'my' ? 0 : 1,
+                    onSelected: (int i) => state.setLang(i == 0 ? 'my' : 'en'),
+                  ),
+                  const SizedBox(height: 10),
+                  _ChoiceCard(
+                    label: state.t('settings.nightMode'),
+                    icon: Icons.dark_mode_outlined,
+                    options: [
+                      state.t('settings.black'),
+                      state.t('settings.gray')
+                    ],
+                    selectedIndex: state.grayMode ? 1 : 0,
+                    onSelected: (int i) => state.setGrayMode(i == 1),
+                  ),
+                  const SizedBox(height: 10),
+                  _PermissionCard(state: state),
+                  const SizedBox(height: 18),
+                  _SectionTitle(state.t('settings.documents')),
+                  _NavRow(
+                    icon: Icons.cloud_download_outlined,
+                    title: state.t('models.title'),
+                    onTap: () => _openModels(context, state, null),
+                  ),
+                  _NavRow(
+                    icon: Icons.palette_outlined,
+                    title: state.t('settings.uiDesign'),
+                    onTap: () => _open(
+                        context,
+                        state.t('settings.uiDesign'),
+                        '3 colours only — Black · Gray · Ocean Blue\n\n'
+                        'Background #000000, card #151515, hairline #2A2A2A\n'
+                        'Radius 28 cards · 999 pills · white primary button\n'
+                        'Type: title 32 / card 16 / caption 12\n'
+                        'Navigation: floating pill bar with 5 icons'),
+                  ),
+                  const SizedBox(height: 18),
+                  _SectionTitle(state.t('settings.admin')),
+                  const _InfoRow(
+                      icon: Icons.person_outline_rounded,
+                      title: 'Aung Myo Kyaw'),
+                  const _InfoRow(
+                      icon: Icons.business_center_outlined, title: 'AmkyawDev'),
+                  _CopyRow(
+                    icon: Icons.send_rounded,
+                    label: state.t('settings.telegram'),
+                    copyValue: '@amkyawdev',
+                  ),
+                  _CopyRow(
+                    icon: Icons.music_note_rounded,
+                    label: state.t('settings.tiktok'),
+                    copyValue: '@amkyaw.dev1',
+                  ),
+                ],
+              );
+            },
+          ),
         ],
       ),
     );
@@ -97,29 +108,31 @@ void _openModels(BuildContext context, StudioState state, String? engine) {
 }
 
 void _open(BuildContext context, String title, String body) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          appBar: AppBar(
-            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-            title: Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-          ),
-          body: Stack(
-            children: [
-              const Positioned.fill(
-                child: IgnorePointer(child: AntBackground(count: 5)),
-              ),
-              SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
-                child: Text(body,
-                    style: TextStyle(fontSize: 14, color: C.muted, height: 1.7)),
-              ),
-            ],
-          ),
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => Scaffold(
+        appBar: AppBar(
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          title: Text(title,
+              style:
+                  const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+        ),
+        body: Stack(
+          children: [
+            const Positioned.fill(
+              child: IgnorePointer(child: AntBackground(count: 5)),
+            ),
+            SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Text(body,
+                  style: TextStyle(fontSize: 14, color: C.muted, height: 1.7)),
+            ),
+          ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle(this.text);
@@ -130,7 +143,8 @@ class _SectionTitle extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 10, top: 8),
       child: Text(text,
-          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: C.muted)),
+          style: TextStyle(
+              fontSize: 13, fontWeight: FontWeight.w600, color: C.muted)),
     );
   }
 }
@@ -162,7 +176,9 @@ class _ChoiceCard extends StatelessWidget {
             children: [
               Icon(icon, size: 18, color: C.text),
               const SizedBox(width: 10),
-              Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+              Text(label,
+                  style: const TextStyle(
+                      fontSize: 14, fontWeight: FontWeight.w600)),
             ],
           ),
           const SizedBox(height: 12),
@@ -182,7 +198,9 @@ class _ChoiceCard extends StatelessWidget {
                         color: i == selectedIndex ? C.text : C.cardHigh,
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(
-                            color: i == selectedIndex ? C.text : Theme.of(context).dividerColor),
+                            color: i == selectedIndex
+                                ? C.text
+                                : Theme.of(context).dividerColor),
                       ),
                       child: Text(
                         options[i],
@@ -276,7 +294,9 @@ class _PermissionRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                Text(title,
+                    style: const TextStyle(
+                        fontSize: 14, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
                 Text(granted ? grantedLabel : deniedLabel,
                     style: TextStyle(fontSize: 11, color: C.muted)),
@@ -316,7 +336,9 @@ class _NavRow extends StatelessWidget {
             Icon(icon, size: 20, color: C.text),
             const SizedBox(width: 14),
             Expanded(
-              child: Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+              child: Text(title,
+                  style: const TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w600)),
             ),
             Icon(Icons.chevron_right_rounded, color: C.muted),
           ],
@@ -343,7 +365,9 @@ class _InfoRow extends StatelessWidget {
             Icon(icon, size: 20, color: C.text),
             const SizedBox(width: 14),
             Expanded(
-              child: Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+              child: Text(title,
+                  style: const TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w600)),
             ),
           ],
         ),
@@ -353,7 +377,8 @@ class _InfoRow extends StatelessWidget {
 }
 
 class _CopyRow extends StatelessWidget {
-  const _CopyRow({required this.icon, required this.label, required this.copyValue});
+  const _CopyRow(
+      {required this.icon, required this.label, required this.copyValue});
   final IconData icon;
   final String label;
   final String copyValue;
@@ -377,7 +402,9 @@ class _CopyRow extends StatelessWidget {
             Icon(icon, size: 20, color: C.text),
             const SizedBox(width: 14),
             Expanded(
-              child: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+              child: Text(label,
+                  style: const TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w600)),
             ),
             Icon(Icons.copy_rounded, size: 16, color: C.muted),
           ],

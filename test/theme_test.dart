@@ -9,7 +9,8 @@ class _Probe extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(color: C.bg, child: Text('probe', style: TextStyle(color: C.text)));
+    return ColoredBox(
+        color: C.bg, child: Text('probe', style: TextStyle(color: C.text)));
   }
 }
 

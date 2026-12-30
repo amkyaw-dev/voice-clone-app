@@ -46,14 +46,16 @@ void main() {
   testWidgets('permission gate keeps Continue disabled until both granted',
       (tester) async {
     final StudioState state = StudioState();
-    await tester.pumpWidget(MaterialApp(home: PermissionGatePage(state: state)));
+    await tester
+        .pumpWidget(MaterialApp(home: PermissionGatePage(state: state)));
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('Notification permission'), findsOneWidget);
     expect(find.text('Storage permission'), findsOneWidget);
 
     final FilledButton continueButton = tester.widget<FilledButton>(
-      find.ancestor(of: find.text('Continue'), matching: find.byType(FilledButton)),
+      find.ancestor(
+          of: find.text('Continue'), matching: find.byType(FilledButton)),
     );
     expect(continueButton.onPressed, isNull);
   });

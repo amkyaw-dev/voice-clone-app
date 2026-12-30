@@ -1,5 +1,4 @@
-import 'downloader_stub.dart'
-    if (dart.library.io) 'downloader_io.dart' as impl;
+import 'downloader_stub.dart' if (dart.library.io) 'downloader_io.dart' as impl;
 
 export 'downloader_types.dart';
 

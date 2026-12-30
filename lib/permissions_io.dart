@@ -49,7 +49,8 @@ Future<bool> checkStoragePermission() async {
   if (!Platform.isAndroid && !Platform.isIOS) return false;
   try {
     if (await Permission.storage.isGranted) return true;
-    return await Permission.videos.isGranted || await Permission.audio.isGranted;
+    return await Permission.videos.isGranted ||
+        await Permission.audio.isGranted;
   } catch (_) {
     return false;
   }

@@ -2,14 +2,30 @@ import 'package:flutter/material.dart';
 
 import '../state.dart';
 import '../theme.dart';
+import '../tutorial.dart';
+import 'models_page.dart';
+import 'recents_page.dart';
 import 'render_page.dart';
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.state});
   final StudioState state;
 
   @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => widget.state.refreshOutputs());
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final StudioState state = widget.state;
     return ListView(
       padding: const EdgeInsets.only(bottom: 16),
       children: [
@@ -20,11 +36,22 @@ class HomePage extends StatelessWidget {
             children: [
               Expanded(
                 child: Text('ANT\nStudio App',
-                    style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, height: 1.1)),
+                    style: TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.w700,
+                        height: 1.1)),
               ),
-              RoundIconButton(icon: Icons.workspace_premium_rounded, onTap: () {}),
+              RoundIconButton(
+                icon: Icons.workspace_premium_rounded,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ModelsPage(state: state),
+                  ),
+                ),
+              ),
               const SizedBox(width: 10),
-              RoundIconButton(icon: Icons.settings_rounded, onTap: () => state.go(4)),
+              RoundIconButton(
+                  icon: Icons.settings_rounded, onTap: () => state.go(4)),
             ],
           ),
         ),
@@ -39,18 +66,21 @@ class HomePage extends StatelessWidget {
             childAspectRatio: 1.05,
             children: [
               _FeatureCard(
+                key: TutorialKeys.homeDownloader,
                 icon: Icons.download_rounded,
                 title: state.t('home.downloader'),
                 subtitle: state.t('home.downloaderSub'),
                 onTap: () => state.go(1),
               ),
               _FeatureCard(
+                key: TutorialKeys.homeTts,
                 icon: Icons.graphic_eq_rounded,
                 title: state.t('home.tts'),
                 subtitle: state.t('home.ttsSub'),
                 onTap: () => state.go(2),
               ),
               _FeatureCard(
+                key: TutorialKeys.homeClone,
                 icon: Icons.mic_none_rounded,
                 title: state.t('home.clone'),
                 subtitle: state.t('home.cloneSub'),
@@ -61,7 +91,8 @@ class HomePage extends StatelessWidget {
                 title: state.t('home.render'),
                 subtitle: state.t('home.renderSub'),
                 onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => RenderPage(state: state)),
+                  MaterialPageRoute<void>(
+                      builder: (_) => RenderPage(state: state)),
                 ),
               ),
             ],
@@ -71,6 +102,11 @@ class HomePage extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: StudioCard(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => RecentsPage(state: state),
+              ),
+            ),
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
@@ -85,7 +121,8 @@ class HomePage extends StatelessWidget {
                       end: Alignment.bottomRight,
                     ),
                   ),
-                  child: Icon(Icons.video_library_rounded, color: C.text, size: 26),
+                  child: Icon(Icons.video_library_rounded,
+                      color: C.text, size: 26),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -93,9 +130,13 @@ class HomePage extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(state.t('home.recent'),
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                          style: const TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 2),
-                      Text(state.t('home.items'),
+                      Text(
+                          state.outputsLoaded
+                              ? '${state.outputs.length} files'
+                              : state.t('home.items'),
                           style: TextStyle(fontSize: 12, color: C.muted)),
                     ],
                   ),
@@ -112,6 +153,7 @@ class HomePage extends StatelessWidget {
 
 class _FeatureCard extends StatelessWidget {
   const _FeatureCard({
+    super.key,
     required this.icon,
     required this.title,
     required this.subtitle,
@@ -139,7 +181,9 @@ class _FeatureCard extends StatelessWidget {
             ],
           ),
           const Spacer(),
-          Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, height: 1.2)),
+          Text(title,
+              style: const TextStyle(
+                  fontSize: 16, fontWeight: FontWeight.w600, height: 1.2)),
           const SizedBox(height: 4),
           Text(subtitle, style: TextStyle(fontSize: 12, color: C.muted)),
         ],

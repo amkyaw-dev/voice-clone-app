@@ -25,19 +25,24 @@ class StudioPrefs {
   bool get authed => _prefs.getBool('authed') ?? false;
   set authed(bool v) => _prefs.setBool('authed', v);
 
+  bool get tutorialDone => _prefs.getBool('tutorialDone') ?? false;
+  set tutorialDone(bool v) => _prefs.setBool('tutorialDone', v);
+
   String? get authToken => _prefs.getString('authToken');
 
   set authToken(String? v) =>
       v == null ? _prefs.remove('authToken') : _prefs.setString('authToken', v);
 
   /// Bot job ids the app already downloaded.
-  Set<String> get botSeen => (_prefs.getStringList('botSeen') ?? <String>[]).toSet();
+  Set<String> get botSeen =>
+      (_prefs.getStringList('botSeen') ?? <String>[]).toSet();
 
   Future<void> addBotSeen(Iterable<String> ids) {
     final List<String> list = botSeen.toList();
     for (final String id in ids) {
       if (!list.contains(id)) list.add(id);
     }
-    return _prefs.setStringList('botSeen', list.length > 200 ? list.sublist(list.length - 200) : list);
+    return _prefs.setStringList(
+        'botSeen', list.length > 200 ? list.sublist(list.length - 200) : list);
   }
 }

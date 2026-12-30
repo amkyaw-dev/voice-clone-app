@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../state.dart';
 import '../theme.dart';
+import '../tutorial.dart';
+import 'recents_page.dart';
 
 class TtsPage extends StatefulWidget {
   const TtsPage({super.key, required this.state});
@@ -28,6 +30,54 @@ class _TtsPageState extends State<TtsPage> {
     setState(() {});
   }
 
+  Future<void> _menu() async {
+    final StudioState state = widget.state;
+    final String? action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: C.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (BuildContext context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            _MenuItem(
+              icon: Icons.play_arrow_rounded,
+              label: 'Play voice preview',
+              onTap: () => Navigator.pop(context, 'preview'),
+            ),
+            _MenuItem(
+              icon: Icons.folder_outlined,
+              label: 'Recent audio',
+              onTap: () => Navigator.pop(context, 'recents'),
+            ),
+            _MenuItem(
+              icon: Icons.delete_outline_rounded,
+              label: 'Clear text',
+              onTap: () => Navigator.pop(context, 'clear'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case 'preview':
+        await state.previewVoice();
+      case 'recents':
+        if (!mounted) return;
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => RecentsPage(state: state, audioOnly: true),
+          ),
+        );
+      case 'clear':
+        _controller.clear();
+        state.setTtsText('');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final StudioState state = widget.state;
@@ -37,7 +87,9 @@ class _TtsPageState extends State<TtsPage> {
       children: [
         PageHeader(
           title: state.t('tts.title'),
-          actions: [RoundIconButton(icon: Icons.more_horiz_rounded, onTap: () {})],
+          actions: [
+            RoundIconButton(icon: Icons.more_horiz_rounded, onTap: _menu),
+          ],
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -54,8 +106,12 @@ class _TtsPageState extends State<TtsPage> {
                       value: state.ttsModel,
                       isExpanded: true,
                       dropdownColor: C.cardHigh,
-                      icon: Icon(Icons.keyboard_arrow_down_rounded, color: C.muted),
-                      style: TextStyle(color: C.text, fontSize: 15, fontWeight: FontWeight.w600),
+                      icon: Icon(Icons.keyboard_arrow_down_rounded,
+                          color: C.muted),
+                      style: TextStyle(
+                          color: C.text,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600),
                       items: [
                         for (final TtsModel m in kTtsModels)
                           DropdownMenuItem<String>(
@@ -66,9 +122,12 @@ class _TtsPageState extends State<TtsPage> {
                               children: [
                                 Text(m.name,
                                     style: TextStyle(
-                                        fontSize: 15, fontWeight: FontWeight.w600, color: C.text)),
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w600,
+                                        color: C.text)),
                                 Text(m.tagline,
-                                    style: TextStyle(fontSize: 11, color: C.muted)),
+                                    style: TextStyle(
+                                        fontSize: 11, color: C.muted)),
                               ],
                             ),
                           ),
@@ -98,11 +157,13 @@ class _TtsPageState extends State<TtsPage> {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
                     curve: Curves.easeOutCubic,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
                     decoration: BoxDecoration(
                       color: state.ttsVoice == voice ? C.text : C.card,
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: state.ttsVoice == voice ? C.text : C.stroke),
+                      border: Border.all(
+                          color: state.ttsVoice == voice ? C.text : C.stroke),
                     ),
                     child: Text(
                       voice,
@@ -143,7 +204,8 @@ class _TtsPageState extends State<TtsPage> {
                       ),
                     ),
                     IconButton(
-                      icon: Icon(Icons.cancel_rounded, color: C.muted, size: 20),
+                      icon:
+                          Icon(Icons.cancel_rounded, color: C.muted, size: 20),
                       onPressed: () {
                         _controller.clear();
                         state.setTtsText('');
@@ -261,6 +323,7 @@ class _TtsPageState extends State<TtsPage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: StudioCard(
+              onTap: () => state.playAudio(state.generatedPath!),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               radius: 20,
               child: Row(
@@ -268,31 +331,75 @@ class _TtsPageState extends State<TtsPage> {
                   Icon(Icons.check_circle_rounded, color: C.ocean, size: 18),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(state.generatedPath!,
+                    child: Text(state.generatedPath!.split('/').last,
                         style: const TextStyle(fontSize: 13),
                         overflow: TextOverflow.ellipsis),
+                  ),
+                  Icon(
+                    state.playing && state.playingPath == state.generatedPath
+                        ? Icons.stop_circle_rounded
+                        : Icons.play_circle_rounded,
+                    color: C.text,
+                    size: 20,
                   ),
                 ],
               ),
             ),
           ),
+        if (state.ttsNote != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: Text(state.ttsNote!,
+                style: TextStyle(fontSize: 12, color: C.muted)),
+          ),
+        if (state.ttsError != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: Text(state.ttsError!,
+                style: const TextStyle(fontSize: 12, color: Color(0xFFFF6B6B))),
+          ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
-              DarkIconButton(icon: Icons.play_arrow_rounded, onTap: () {}),
+              DarkIconButton(
+                icon: state.playing
+                    ? Icons.stop_rounded
+                    : Icons.play_arrow_rounded,
+                onTap: () => state.playGenerated(),
+              ),
               const SizedBox(width: 12),
               Expanded(
-                child: PillButton(
-                  label: state.t('tts.generate'),
-                  busy: state.generating,
-                  onTap: state.runGenerate,
+                child: KeyedSubtree(
+                  key: TutorialKeys.ttsGenerate,
+                  child: PillButton(
+                    label: state.t('tts.generate'),
+                    busy: state.generating,
+                    onTap: state.runGenerate,
+                  ),
                 ),
               ),
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+class _MenuItem extends StatelessWidget {
+  const _MenuItem(
+      {required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Icon(icon, color: C.text, size: 20),
+      title: Text(label, style: const TextStyle(fontSize: 15)),
+      onTap: onTap,
     );
   }
 }

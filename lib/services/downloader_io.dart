@@ -57,7 +57,9 @@ Future<MediaInfo> probe(int platform, String url) async {
       author: '${info['uploader'] ?? info['channel'] ?? info['creator'] ?? ''}',
       duration: Duration(
         seconds: (info['duration'] as num?)?.round() ??
-            (info['duration_string'] != null ? _hmsToSeconds('${info['duration_string']}') : 0),
+            (info['duration_string'] != null
+                ? _hmsToSeconds('${info['duration_string']}')
+                : 0),
       ),
       thumbnailUrl: '${info['thumbnail'] ?? ''}',
       webpageUrl: '${info['webpage_url'] ?? trimmed}',
@@ -94,7 +96,8 @@ Future<DownloadResult> download(
   } else if (subtitleOnly) {
     format = 'best';
   } else {
-    final int height = int.tryParse(request.resolution.replaceAll('p', '')) ?? 720;
+    final int height =
+        int.tryParse(request.resolution.replaceAll('p', '')) ?? 720;
     format = 'bv*[height<=$height][ext=mp4]+ba[ext=m4a]'
         '/bv*[height<=$height]+ba'
         '/b[height<=$height]/b';
@@ -130,12 +133,14 @@ Future<DownloadResult> download(
             <Object?, Object?>{};
 
     final String? path = raw['path'] as String?;
-    final List<String> subs = ((raw['subtitles'] as List<Object?>?) ?? <Object?>[])
-        .map((Object? e) => '$e')
-        .where((String p) => p.toLowerCase().endsWith('.srt'))
-        .toList();
+    final List<String> subs =
+        ((raw['subtitles'] as List<Object?>?) ?? <Object?>[])
+            .map((Object? e) => '$e')
+            .where((String p) => p.toLowerCase().endsWith('.srt'))
+            .toList();
 
-    final String title = _baseName(path ?? (subs.isNotEmpty ? subs.first : 'media'));
+    final String title =
+        _baseName(path ?? (subs.isNotEmpty ? subs.first : 'media'));
     final String? subtitlePath = _pickSubtitle(subs);
 
     if (subtitleOnly) {

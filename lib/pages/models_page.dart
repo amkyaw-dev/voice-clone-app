@@ -27,7 +27,8 @@ class _ModelsPageState extends State<ModelsPage> {
   @override
   Widget build(BuildContext context) {
     final List<ModelPack> packs = kModelPacks
-        .where((ModelPack p) => widget.engine == null || p.engineId == widget.engine)
+        .where((ModelPack p) =>
+            widget.engine == null || p.engineId == widget.engine)
         .toList();
     return Scaffold(
       appBar: AppBar(
@@ -90,11 +91,14 @@ class _PackCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(pack.title,
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                        style: const TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 3),
-                    Text(pack.subtitle, style: TextStyle(fontSize: 12, color: C.muted)),
+                    Text(pack.subtitle,
+                        style: TextStyle(fontSize: 12, color: C.muted)),
                     const SizedBox(height: 2),
-                    Text(pack.sizeLabel, style: TextStyle(fontSize: 11, color: C.muted)),
+                    Text(pack.sizeLabel,
+                        style: TextStyle(fontSize: 11, color: C.muted)),
                   ],
                 ),
               ),
@@ -139,11 +143,12 @@ class _PackCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: FilledButton(
-                    onPressed: pack.installed ? null : () => state.downloadPack(pack),
+                    onPressed:
+                        pack.installed ? null : () => state.downloadPack(pack),
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 12),
-                      textStyle:
-                          const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                      textStyle: const TextStyle(
+                          fontSize: 14, fontWeight: FontWeight.w600),
                     ),
                     child: Text(
                       pack.installed

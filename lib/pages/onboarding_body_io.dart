@@ -116,62 +116,67 @@ class _IoOnboardingState extends State<_IoOnboarding>
         child: SizedBox(
           width: 430,
           child: Stack(
-        children: [
-          Positioned.fill(
-            child: IgnorePointer(
-              child: AnimatedBuilder(
-                animation: _wave,
-                builder: (context, _) => CustomPaint(
-                  painter: _WavePainter(phase: _wave.value),
+            children: [
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: AnimatedBuilder(
+                    animation: _wave,
+                    builder: (context, _) => CustomPaint(
+                      painter: _WavePainter(phase: _wave.value),
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(28),
-              child: Column(
-                children: [
-                  const Spacer(flex: 2),
-                  Container(
-                    width: 104,
-                    height: 104,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        colors: [C.oceanDeep, C.ocean],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
+              SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(28),
+                  child: Column(
+                    children: [
+                      const Spacer(flex: 2),
+                      Container(
+                        width: 104,
+                        height: 104,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(
+                            colors: [C.oceanDeep, C.ocean],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                                color: C.ocean.withOpacity(0.35),
+                                blurRadius: 40),
+                          ],
+                        ),
+                        child: Icon(Icons.graphic_eq_rounded,
+                            size: 50, color: C.text),
                       ),
-                      boxShadow: [
-                        BoxShadow(color: C.ocean.withOpacity(0.35), blurRadius: 40),
-                      ],
-                    ),
-                    child: Icon(Icons.graphic_eq_rounded, size: 50, color: C.text),
+                      const SizedBox(height: 24),
+                      Text('ANT Studio App',
+                          style: TextStyle(
+                              fontSize: 30, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 10),
+                      Text(
+                        widget.state.t('onboarding.sub'),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            fontSize: 14, color: C.muted, height: 1.5),
+                      ),
+                      const Spacer(),
+                      PillButton(
+                        label: widget.state.t('onboarding.start'),
+                        icon: Icons.arrow_forward_rounded,
+                        onTap: widget.state.finishOnboarding,
+                      ),
+                      const Spacer(flex: 1),
+                    ],
                   ),
-                  const SizedBox(height: 24),
-                  Text('ANT Studio App',
-                      style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 10),
-                  Text(
-                    widget.state.t('onboarding.sub'),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14, color: C.muted, height: 1.5),
-                  ),
-                  const Spacer(),
-                  PillButton(
-                    label: widget.state.t('onboarding.start'),
-                    icon: Icons.arrow_forward_rounded,
-                    onTap: widget.state.finishOnboarding,
-                  ),
-                  const Spacer(flex: 1),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
-        ],
         ),
-      ),
       ),
     );
   }
@@ -204,5 +209,6 @@ class _WavePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _WavePainter oldDelegate) => oldDelegate.phase != phase;
+  bool shouldRepaint(covariant _WavePainter oldDelegate) =>
+      oldDelegate.phase != phase;
 }

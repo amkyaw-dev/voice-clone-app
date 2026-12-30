@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io' show File;
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:record/record.dart';
 
@@ -15,6 +16,7 @@ import 'services/model_specs.dart';
 import 'services/model_store.dart';
 import 'services/prefs.dart';
 import 'services/subtitles.dart';
+import 'services/tts_service.dart';
 
 /// One downloadable model package shown in Settings.
 class ModelPack {
@@ -51,17 +53,48 @@ class TtsModel {
 }
 
 const List<TtsModel> kTtsModels = [
-  TtsModel('Nara Mini v1', 'Kokoro ONNX · Apache 2.0', ['Shoon', 'Thazin', 'Ko Banyar', 'Htet Myat']),
+  TtsModel('Nara Mini v1', 'Kokoro ONNX · Apache 2.0',
+      ['Shoon', 'Thazin', 'Ko Banyar', 'Htet Myat']),
   TtsModel('Myanmar TTS', 'StableTTS · CC0', ['Default']),
 ];
 
 final List<ModelPack> kModelPacks = [
-  ModelPack(id: 'nara_shoon', engineId: 'Nara Mini v1', title: 'Nara Mini v1 · Shoon', subtitle: 'Myanmar + English voice (ONNX)', sizeLabel: '190 MB'),
-  ModelPack(id: 'nara_thazin', engineId: 'Nara Mini v1', title: 'Nara Mini v1 · Thazin', subtitle: 'Myanmar + English voice (ONNX)', sizeLabel: '190 MB'),
-  ModelPack(id: 'nara_ko_banyar', engineId: 'Nara Mini v1', title: 'Nara Mini v1 · Ko Banyar', subtitle: 'Myanmar + English voice (ONNX)', sizeLabel: '190 MB'),
-  ModelPack(id: 'nara_htet_myat', engineId: 'Nara Mini v1', title: 'Nara Mini v1 · Htet Myat', subtitle: 'Myanmar + English voice (ONNX)', sizeLabel: '190 MB'),
-  ModelPack(id: 'myanmar_tts', engineId: 'Myanmar TTS', title: 'Myanmar TTS', subtitle: 'StableTTS + Vocos vocoder (CC0)', sizeLabel: '120 MB'),
-  ModelPack(id: 'openvoice', engineId: 'Voice Clone', title: 'OpenVoice', subtitle: 'Converter + EN base speaker', sizeLabel: '292 MB'),
+  ModelPack(
+      id: 'nara_shoon',
+      engineId: 'Nara Mini v1',
+      title: 'Nara Mini v1 · Shoon',
+      subtitle: 'Myanmar + English voice (ONNX)',
+      sizeLabel: '190 MB'),
+  ModelPack(
+      id: 'nara_thazin',
+      engineId: 'Nara Mini v1',
+      title: 'Nara Mini v1 · Thazin',
+      subtitle: 'Myanmar + English voice (ONNX)',
+      sizeLabel: '190 MB'),
+  ModelPack(
+      id: 'nara_ko_banyar',
+      engineId: 'Nara Mini v1',
+      title: 'Nara Mini v1 · Ko Banyar',
+      subtitle: 'Myanmar + English voice (ONNX)',
+      sizeLabel: '190 MB'),
+  ModelPack(
+      id: 'nara_htet_myat',
+      engineId: 'Nara Mini v1',
+      title: 'Nara Mini v1 · Htet Myat',
+      subtitle: 'Myanmar + English voice (ONNX)',
+      sizeLabel: '190 MB'),
+  ModelPack(
+      id: 'myanmar_tts',
+      engineId: 'Myanmar TTS',
+      title: 'Myanmar TTS',
+      subtitle: 'StableTTS + Vocos vocoder (CC0)',
+      sizeLabel: '120 MB'),
+  ModelPack(
+      id: 'openvoice',
+      engineId: 'Voice Clone',
+      title: 'OpenVoice',
+      subtitle: 'Converter + EN base speaker',
+      sizeLabel: '292 MB'),
 ];
 
 /// App-wide state: navigation, onboarding and the live studio inputs.
@@ -71,7 +104,8 @@ class StudioState extends ChangeNotifier {
     if (p != null) {
       onboarded = p.onboarded;
       permissionsDone = p.permissionsDone;
-    authed = p.authed;
+      authed = p.authed;
+      tutorialDone = p.tutorialDone;
       lang = p.lang;
       grayMode = p.grayMode;
     }
@@ -80,11 +114,81 @@ class StudioState extends ChangeNotifier {
   /// Local preference store; `null` in unit tests.
   final StudioPrefs? prefs;
 
+  AudioPlayer? _playerOrNull;
+
+  /// Created on first use so unit tests never touch the audio platform channel.
+  AudioPlayer get _player {
+    final AudioPlayer? existing = _playerOrNull;
+    if (existing != null) return existing;
+    final AudioPlayer player = AudioPlayer();
+    player.onPlayerComplete.listen((_) {
+      playing = false;
+      playingPath = null;
+      notifyListeners();
+    });
+    return _playerOrNull = player;
+  }
+
+  String? playingPath;
+  bool playing = false;
+  bool _disposed = false;
+
+  @override
+  void notifyListeners() {
+    if (_disposed) return;
+    super.notifyListeners();
+  }
+
+  /// Plays a local audio file (toggles off when it is already playing).
+  Future<void> playAudio(String path) async {
+    if (playing && playingPath == path) {
+      await stopAudio();
+      return;
+    }
+    try {
+      await _player.stop();
+      await _player.play(DeviceFileSource(path));
+      playingPath = path;
+      playing = true;
+    } catch (_) {
+      playingPath = null;
+      playing = false;
+    }
+    notifyListeners();
+  }
+
+  Future<void> stopAudio() async {
+    try {
+      await _player.stop();
+    } catch (_) {}
+    playing = false;
+    playingPath = null;
+    notifyListeners();
+  }
+
   int tab = 0;
   bool onboarded = false;
 
   /// TikTok follow + post verification (see pages/auth_page.dart).
   bool authed = false;
+
+  /// First-run walkthrough (see tutorial.dart).
+  bool tutorialDone = false;
+  bool tutorialActive = false;
+  int tutorialStep = 0;
+
+  void startTutorial() {
+    tutorialActive = true;
+    tutorialStep = 0;
+    notifyListeners();
+  }
+
+  void endTutorial() {
+    tutorialActive = false;
+    tutorialDone = true;
+    prefs?.tutorialDone = true;
+    notifyListeners();
+  }
 
   // Preferences
   String lang = 'en';
@@ -121,6 +225,7 @@ class StudioState extends ChangeNotifier {
     }
     notifyListeners();
   }
+
   Future<void> setNotifications(bool v) async {
     notificationsGranted = v && await requestNotificationPermission();
     notifyListeners();
@@ -190,6 +295,8 @@ class StudioState extends ChangeNotifier {
   bool generating = false;
   double generateProgress = 0;
   String? generatedPath;
+  String? ttsError;
+  String? ttsNote;
   String? uploadedName;
   String? uploadedKind;
 
@@ -203,15 +310,31 @@ class StudioState extends ChangeNotifier {
   bool cloning = false;
   double cloneProgress = 0;
   bool cloned = false;
+  String? clonePath;
+  String? cloneError;
+  String? cloneNote;
 
   // HTML to MP4
   int renderSource = 0; // 0 HTML Code, 1 URL Import
-  String htmlCode = '<!DOCTYPE html>\n<html lang="my">\n  <head> ... </head> ...';
+  String htmlCode = '';
+  String renderUrl = '';
+  String renderResolution = '1080 × 1920';
+  int renderFps = 30;
+  int renderSeconds = 70;
   bool rendering = false;
-  double renderProgress = 0;
   bool rendered = false;
+  String? renderError;
+  String? renderNote;
 
-  void go(int index) { tab = index; notifyListeners(); }
+  // Files in the app output folder (Home -> Recent Projects).
+  List<OutputFile> outputs = <OutputFile>[];
+  bool outputsLoaded = false;
+
+  void go(int index) {
+    tab = index;
+    notifyListeners();
+  }
+
   void finishOnboarding() {
     onboarded = true;
     prefs?.onboarded = true;
@@ -236,11 +359,19 @@ class StudioState extends ChangeNotifier {
     downloadTitle = null;
     notifyListeners();
   }
-  void setResolution(String v) { resolution = v; notifyListeners(); }
-  void setContainer(String v) { container = v; notifyListeners(); }
 
-  TtsModel get currentTtsModel =>
-      kTtsModels.firstWhere((m) => m.name == ttsModel, orElse: () => kTtsModels.first);
+  void setResolution(String v) {
+    resolution = v;
+    notifyListeners();
+  }
+
+  void setContainer(String v) {
+    container = v;
+    notifyListeners();
+  }
+
+  TtsModel get currentTtsModel => kTtsModels
+      .firstWhere((m) => m.name == ttsModel, orElse: () => kTtsModels.first);
 
   void setTtsModel(String v) {
     ttsModel = v;
@@ -248,15 +379,24 @@ class StudioState extends ChangeNotifier {
     if (!m.voices.contains(ttsVoice)) ttsVoice = m.voices.first;
     notifyListeners();
   }
-  void setVoice(String v) { ttsVoice = v; notifyListeners(); }
-  void setTtsText(String v) { ttsText = v; notifyListeners(); }
+
+  void setVoice(String v) {
+    ttsVoice = v;
+    notifyListeners();
+  }
+
+  void setTtsText(String v) {
+    ttsText = v;
+    notifyListeners();
+  }
 
   /// Loads a picked `.srt` / `.vtt` (cues stripped to plain lines) or `.txt`.
   void applyUpload(String name, String content) {
     final String lower = name.toLowerCase();
     final bool isSrt = lower.endsWith('.srt');
     final bool isVtt = lower.endsWith('.vtt');
-    final String text = (isSrt || isVtt) ? srtToPlainText(content) : content.trim();
+    final String text =
+        (isSrt || isVtt) ? srtToPlainText(content) : content.trim();
     uploadedName = name;
     uploadedKind = isVtt ? 'vtt' : (isSrt ? 'srt' : 'txt');
     ttsText = text.length > 1000 ? text.substring(0, 1000) : text;
@@ -277,8 +417,16 @@ class StudioState extends ChangeNotifier {
     ttsText = '';
     notifyListeners();
   }
-  void setSpeed(String v) { speed = v; notifyListeners(); }
-  void setTtsFormat(String v) { ttsFormat = v; notifyListeners(); }
+
+  void setSpeed(String v) {
+    speed = v;
+    notifyListeners();
+  }
+
+  void setTtsFormat(String v) {
+    ttsFormat = v;
+    notifyListeners();
+  }
 
   /// Media picker -> FFprobe duration -> FFmpeg 16 kHz mono WAV reference.
   Future<void> pickReferenceAudio() async {
@@ -411,18 +559,65 @@ class StudioState extends ChangeNotifier {
     }
   }
 
+  void clearReference() {
+    refAudioName = null;
+    refAudioPath = null;
+    refAudioStatus = null;
+    refSeconds = 0;
+    notifyListeners();
+  }
+
   @override
   void dispose() {
+    _disposed = true;
     _recordTicker?.cancel();
     _recorder?.dispose();
+    _playerOrNull?.dispose();
+    try {
+      stopSpeaking();
+    } catch (_) {}
     super.dispose();
   }
 
-  void setRefSeconds(double v) { refSeconds = v; notifyListeners(); }
-  void setCloneText(String v) { cloneText = v; notifyListeners(); }
+  void setRefSeconds(double v) {
+    refSeconds = v;
+    notifyListeners();
+  }
 
-  void setRenderSource(int v) { renderSource = v; notifyListeners(); }
-  void setHtml(String v) { htmlCode = v; notifyListeners(); }
+  void setCloneText(String v) {
+    cloneText = v;
+    notifyListeners();
+  }
+
+  void setRenderSource(int v) {
+    renderSource = v;
+    notifyListeners();
+  }
+
+  void setHtml(String v) {
+    htmlCode = v;
+    notifyListeners();
+  }
+
+  void setRenderUrl(String v) {
+    renderUrl = v;
+    notifyListeners();
+  }
+
+  void setRenderResolution(String v) {
+    renderResolution = v;
+    notifyListeners();
+  }
+
+  void setRenderFps(int v) {
+    renderFps = v;
+    notifyListeners();
+  }
+
+  void setRenderSeconds(int v) {
+    renderSeconds = v;
+    notifyListeners();
+  }
 
   String? htmlFileName;
 
@@ -535,7 +730,8 @@ class StudioState extends ChangeNotifier {
         final DlpJob job = fresh[i];
         botTitle = job.title;
         if (!silent) {
-          botStatus = 'Bot ကလာတဲ့ video ကို ဆွဲယူနေသည် (${i + 1}/${fresh.length})…';
+          botStatus =
+              'Bot ကလာတဲ့ video ကို ဆွဲယူနေသည် (${i + 1}/${fresh.length})…';
           notifyListeners();
         }
         final String path = await DlpService.download(
@@ -573,52 +769,163 @@ class StudioState extends ChangeNotifier {
     return d.inHours > 0 ? '${d.inHours}:$m:$s' : '$m:$s';
   }
 
+  /// Synthesises the text with the device TTS engine into a WAV file.
   Future<void> runGenerate() async {
-    if (ttsText.trim().isEmpty || generating) return;
+    final String text = ttsText.trim();
+    if (text.isEmpty || generating) return;
     generating = true;
-    generateProgress = 0;
+    generateProgress = 0.2;
     generatedPath = null;
+    ttsError = null;
+    ttsNote = null;
     notifyListeners();
-    for (int i = 1; i <= 12; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 150));
-      generateProgress = i / 12;
+    try {
+      await stopAudio();
+      String out = '';
+      if (!kIsWeb) {
+        final String dir = await outputDirectory();
+        out = '$dir/speech_${DateTime.now().millisecondsSinceEpoch}.wav';
+      }
+      generateProgress = 0.6;
+      notifyListeners();
+      final TtsResult res = await synthesizeSpeech(
+        text: text,
+        voice: ttsVoice,
+        speed: speed,
+        outPath: out,
+      );
+      if (res.error != null) {
+        ttsError = res.error;
+      } else if (res.path != null) {
+        generatedPath = res.path;
+        await refreshOutputs();
+      } else {
+        ttsNote = 'Spoken with the device voice.';
+      }
+    } catch (e) {
+      ttsError = '$e';
+    } finally {
+      generating = false;
+      generateProgress = 1;
       notifyListeners();
     }
-    generating = false;
-    generatedPath = 'audio_${DateTime.now().millisecondsSinceEpoch}.${ttsFormat.toLowerCase()}';
-    notifyListeners();
   }
 
+  /// Plays the generated file, or speaks the text when there is no file yet.
+  Future<void> playGenerated() async {
+    if (generatedPath != null && !kIsWeb) {
+      await playAudio(generatedPath!);
+      return;
+    }
+    await previewVoice();
+  }
+
+  /// Live device-TTS preview of the current text (no file written).
+  Future<void> previewVoice() async {
+    final String text = ttsText.trim();
+    if (text.isEmpty) return;
+    await stopAudio();
+    final TtsResult res =
+        await speakText(text: text, voice: ttsVoice, speed: speed);
+    if (res.error != null) {
+      ttsError = res.error;
+      notifyListeners();
+    }
+  }
+
+  /// Synthesises a sample from the reference audio using the device voice.
+  /// Real OpenVoice cloning needs the server model, which is not bundled.
   Future<void> runClone() async {
-    if (cloneText.trim().isEmpty || cloning) return;
+    if (cloning) return;
+    final String text = cloneText.trim();
+    if (refAudioPath == null) {
+      cloneError =
+          'Reference audio လိုအပ်ပါသည် — upload သို့မဟုတ် record လုပ်ပါ။';
+      notifyListeners();
+      return;
+    }
+    if (text.isEmpty) {
+      cloneError = 'စကားရေး (text) ထည့်ပါ။';
+      notifyListeners();
+      return;
+    }
     cloning = true;
-    cloneProgress = 0;
+    cloneProgress = 0.3;
     cloned = false;
+    clonePath = null;
+    cloneError = null;
+    cloneNote = null;
     notifyListeners();
-    for (int i = 1; i <= 12; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 150));
-      cloneProgress = i / 12;
+    try {
+      await stopAudio();
+      String out = '';
+      if (!kIsWeb) {
+        final String dir = await outputDirectory();
+        out = '$dir/clone_${DateTime.now().millisecondsSinceEpoch}.wav';
+      }
+      cloneProgress = 0.7;
+      notifyListeners();
+      final TtsResult res = await synthesizeSpeech(
+        text: text,
+        voice: 'Default',
+        speed: speed,
+        outPath: out,
+      );
+      if (res.error != null) {
+        cloneError = res.error;
+      } else {
+        clonePath = res.path;
+        cloned = true;
+        cloneNote =
+            'Device voice sample — OpenVoice cloning requires the server model.';
+        await refreshOutputs();
+      }
+    } catch (e) {
+      cloneError = '$e';
+    } finally {
+      cloning = false;
+      cloneProgress = 1;
       notifyListeners();
     }
-    cloning = false;
-    cloned = true;
-    notifyListeners();
   }
 
+  /// HTML -> MP4 needs a server renderer; the app reports that instead of
+  /// pretending to render.
   Future<void> runRender() async {
     if (rendering) return;
-    rendering = true;
-    renderProgress = 0;
     rendered = false;
-    notifyListeners();
-    for (int i = 1; i <= 12; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 160));
-      renderProgress = i / 12;
+    renderError = null;
+    renderNote = null;
+    final bool hasSource = renderSource == 0
+        ? htmlCode.trim().isNotEmpty
+        : renderUrl.trim().isNotEmpty;
+    if (!hasSource) {
+      renderError = 'HTML code သို့မဟုတ် URL ထည့်ပါ။';
       notifyListeners();
+      return;
     }
-    rendering = false;
-    rendered = true;
+    renderError = 'HTML → MP4 render engine is not available on-device yet. '
+        'A server renderer (headless browser + FFmpeg) is required.';
     notifyListeners();
+  }
+
+  /// Re-reads the app output folder (Home -> Recent Projects).
+  Future<void> refreshOutputs() async {
+    try {
+      outputs = await listOutputs();
+    } catch (_) {
+      outputs = <OutputFile>[];
+    }
+    outputsLoaded = true;
+    notifyListeners();
+  }
+
+  Future<void> removeOutput(OutputFile file) async {
+    if (playingPath == file.path) await stopAudio();
+    try {
+      await deleteOutput(file.path);
+    } catch (_) {}
+    await refreshOutputs();
   }
 
   /// Re-checks which model packs are already stored on the device.

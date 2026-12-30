@@ -8,7 +8,8 @@ import 'model_specs.dart';
 Future<String> modelPackPath(ModelPackSpec spec) async =>
     '${await outputDirectory()}/models/${spec.id}';
 
-Future<File> _targetFile(ModelPackSpec spec, ModelFileSpec file, String root) async =>
+Future<File> _targetFile(
+        ModelPackSpec spec, ModelFileSpec file, String root) async =>
     File('$root/${file.target}');
 
 Future<bool> isModelPackInstalled(ModelPackSpec spec, {String? baseDir}) async {
@@ -48,11 +49,13 @@ Future<void> downloadModelPack(
         await part.delete();
         have = 0;
       }
-      final http.Request request = http.Request('GET', Uri.parse(file.urlFor(spec.repo)));
+      final http.Request request =
+          http.Request('GET', Uri.parse(file.urlFor(spec.repo)));
       if (have > 0) request.headers['Range'] = 'bytes=$have-';
       final http.StreamedResponse response = await client.send(request);
       if (response.statusCode != 200 && response.statusCode != 206) {
-        throw HttpException('HTTP ${response.statusCode} for ${file.remotePath}');
+        throw HttpException(
+            'HTTP ${response.statusCode} for ${file.remotePath}');
       }
       if (response.statusCode == 200) have = 0;
       done += have;

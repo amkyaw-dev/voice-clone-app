@@ -1,6 +1,7 @@
 /// Subtitle helpers shared by the downloader and the TTS upload flow.
 class CaptionCue {
-  const CaptionCue({required this.start, required this.end, required this.text});
+  const CaptionCue(
+      {required this.start, required this.end, required this.text});
   final Duration start;
   final Duration end;
   final String text;
@@ -25,7 +26,8 @@ String cuesToSrt(List<CaptionCue> cues) {
     final String text = cue.text.trim();
     if (text.isEmpty) continue;
     out.writeln(index++);
-    out.writeln('${formatTimestamp(cue.start)} --> ${formatTimestamp(cue.end)}');
+    out.writeln(
+        '${formatTimestamp(cue.start)} --> ${formatTimestamp(cue.end)}');
     out.writeln(text);
     out.writeln();
   }
@@ -34,10 +36,8 @@ String cuesToSrt(List<CaptionCue> cues) {
 
 /// Converts WebVTT text (what YouTube serves) into `.srt`.
 String vttToSrt(String vtt) {
-  final List<String> lines = vtt
-      .replaceAll('\r\n', '\n')
-      .replaceAll('\r', '\n')
-      .split('\n');
+  final List<String> lines =
+      vtt.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
   final RegExp timecode = RegExp(r'(?:(\d{1,3}):)?(\d{2}):(\d{2})\.(\d{3})');
   String normalize(String raw) {
     final Match? m = timecode.firstMatch(raw);

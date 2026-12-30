@@ -86,7 +86,8 @@ class _AntBackgroundState extends State<AntBackground>
       if (a.x > _size.width - margin) {
         a.heading = _turnToward(a.heading, math.pi, dt * 2.4);
       }
-      if (a.y < margin) a.heading = _turnToward(a.heading, math.pi / 2, dt * 2.4);
+      if (a.y < margin)
+        a.heading = _turnToward(a.heading, math.pi / 2, dt * 2.4);
       if (a.y > _size.height - margin) {
         a.heading = _turnToward(a.heading, -math.pi / 2, dt * 2.4);
       }

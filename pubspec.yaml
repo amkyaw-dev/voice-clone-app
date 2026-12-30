@@ -44,6 +44,8 @@ dependencies:
   record: ^7.2.0
   http: ^1.7.0
   url_launcher: ^6.3.1
+  audioplayers: ^6.8.1
+  flutter_tts: ^4.2.5
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -69,6 +71,8 @@ flutter:
   assets:
     - assets/intro_motion.html
     - assets/ant_logo.png
+    - assets/ant_badge.png
+    - assets/app_icon.png
     - assets/fonts/Padauk-Regular.ttf
 
   # To add assets to your application, add an assets section, like this:

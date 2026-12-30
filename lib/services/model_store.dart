@@ -1,5 +1,6 @@
 import 'model_specs.dart';
-import 'model_store_io.dart' if (dart.library.html) 'model_store_web.dart' as impl;
+import 'model_store_io.dart' if (dart.library.html) 'model_store_web.dart'
+    as impl;
 
 /// Model weight storage and downloads (HuggingFace, resumable, byte-counted).
 Future<bool> isModelPackInstalled(ModelPackSpec spec, {String? baseDir}) =>

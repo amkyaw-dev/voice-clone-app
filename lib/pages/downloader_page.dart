@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../state.dart';
 import '../theme.dart';
+import '../tutorial.dart';
+import 'recents_page.dart';
 
 class DownloaderPage extends StatefulWidget {
   const DownloaderPage({super.key, required this.state});
@@ -20,6 +22,57 @@ class _DownloaderPageState extends State<DownloaderPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _pullBotJobs());
+  }
+
+  Future<void> _menu() async {
+    final StudioState state = widget.state;
+    final String? action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: C.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (BuildContext context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            ListTile(
+              leading:
+                  Icon(Icons.content_paste_rounded, color: C.text, size: 20),
+              title: const Text('Paste link', style: TextStyle(fontSize: 15)),
+              onTap: () => Navigator.pop(context, 'paste'),
+            ),
+            ListTile(
+              leading: Icon(Icons.folder_outlined, color: C.text, size: 20),
+              title: const Text('Recent downloads',
+                  style: TextStyle(fontSize: 15)),
+              onTap: () => Navigator.pop(context, 'recents'),
+            ),
+            ListTile(
+              leading: Icon(Icons.clear_rounded, color: C.text, size: 20),
+              title: const Text('Clear link', style: TextStyle(fontSize: 15)),
+              onTap: () => Navigator.pop(context, 'clear'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case 'paste':
+        await _paste();
+      case 'recents':
+        if (!mounted) return;
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => RecentsPage(state: state),
+          ),
+        );
+      case 'clear':
+        _url.clear();
+        state.setUrl('');
+        setState(() {});
+    }
   }
 
   /// Bot jobs arrive in the worker inbox; the app fetches them quietly.
@@ -50,13 +103,14 @@ class _DownloaderPageState extends State<DownloaderPage> {
   @override
   Widget build(BuildContext context) {
     final StudioState state = widget.state;
-    final bool hasUrl = state.videoUrl.trim().isNotEmpty;
     return ListView(
       padding: const EdgeInsets.only(bottom: 8),
       children: [
         PageHeader(
           title: state.t('downloader.title'),
-          actions: [RoundIconButton(icon: Icons.more_horiz_rounded, onTap: () {})],
+          actions: [
+            RoundIconButton(icon: Icons.more_horiz_rounded, onTap: _menu),
+          ],
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -83,37 +137,42 @@ class _DownloaderPageState extends State<DownloaderPage> {
           ),
         ),
         const SizedBox(height: 14),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: StudioCard(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-            radius: 20,
-            child: Row(
-              children: [
-                Icon(Icons.link_rounded, color: C.muted),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    controller: _url,
-                    onChanged: state.setUrl,
-                    onSubmitted: (_) => state.probeVideo(),
-                    keyboardType: TextInputType.url,
-                    textInputAction: TextInputAction.go,
-                    style: const TextStyle(fontSize: 14),
-                    decoration: InputDecoration(
-                      hintText: state.t('downloader.hint'),
-                      filled: false,
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
+        KeyedSubtree(
+          key: TutorialKeys.downloaderInput,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: StudioCard(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              radius: 20,
+              child: Row(
+                children: [
+                  Icon(Icons.link_rounded, color: C.muted),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                      controller: _url,
+                      onChanged: state.setUrl,
+                      onSubmitted: (_) => state.probeVideo(),
+                      keyboardType: TextInputType.url,
+                      textInputAction: TextInputAction.go,
+                      style: const TextStyle(fontSize: 14),
+                      decoration: InputDecoration(
+                        hintText: state.t('downloader.hint'),
+                        filled: false,
+                        border: InputBorder.none,
+                        contentPadding:
+                            const EdgeInsets.symmetric(vertical: 14),
+                      ),
                     ),
                   ),
-                ),
-                IconButton(
-                  icon: Icon(Icons.content_paste_rounded, size: 18, color: C.muted),
-                  tooltip: 'Paste link',
-                  onPressed: _paste,
-                ),
-              ],
+                  IconButton(
+                    icon: Icon(Icons.content_paste_rounded,
+                        size: 18, color: C.muted),
+                    tooltip: 'Paste link',
+                    onPressed: _paste,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -159,7 +218,8 @@ class _DownloaderPageState extends State<DownloaderPage> {
                               ),
                             ),
                           ),
-                        Icon(Icons.play_circle_fill_rounded, color: C.text, size: 32),
+                        Icon(Icons.play_circle_fill_rounded,
+                            color: C.text, size: 32),
                       ],
                     ),
                   ),
@@ -170,24 +230,31 @@ class _DownloaderPageState extends State<DownloaderPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        state.downloadTitle ??
-                            (hasUrl ? state.t('downloader.ready') : 'Beautiful Sunset'),
+                        state.downloadTitle ?? state.t('downloader.ready'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.w600),
                       ),
-                      const SizedBox(height: 2),
-                      Text(state.downloadAuthor ?? '@nature_official',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12, color: C.muted)),
-                      const SizedBox(height: 4),
-                      Text(
-                        state.downloaded
-                            ? state.t('downloader.justNow')
-                            : (state.downloadDuration ?? '00:00:30'),
-                        style: TextStyle(fontSize: 12, color: C.muted),
-                      ),
+                      if (state.downloadAuthor != null &&
+                          state.downloadAuthor!.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(state.downloadAuthor!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12, color: C.muted)),
+                      ],
+                      if (state.downloaded ||
+                          (state.downloadDuration != null &&
+                              state.downloadDuration!.isNotEmpty)) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          state.downloaded
+                              ? state.t('downloader.justNow')
+                              : state.downloadDuration!,
+                          style: TextStyle(fontSize: 12, color: C.muted),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -262,7 +329,8 @@ class _DownloaderPageState extends State<DownloaderPage> {
               style: TextStyle(fontSize: 11, color: C.muted),
             ),
           ),
-        if (state.subtitlePath != null && state.subtitlePath != state.downloadPath)
+        if (state.subtitlePath != null &&
+            state.subtitlePath != state.downloadPath)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
             child: Text(
@@ -281,11 +349,29 @@ class _DownloaderPageState extends State<DownloaderPage> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
-              DarkIconButton(icon: Icons.settings_rounded, onTap: () => state.go(4)),
+              DarkIconButton(
+                icon: state.playing
+                    ? Icons.stop_rounded
+                    : Icons.play_arrow_rounded,
+                onTap: () {
+                  final String? path = state.downloadPath ?? state.subtitlePath;
+                  if (path == null) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                          content:
+                              Text('Download လုပ်ထားတဲ့ ဖိုင် မရှိသေးပါ။')),
+                    );
+                    return;
+                  }
+                  state.playAudio(path);
+                },
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: PillButton(
-                  label: state.downloaded ? state.t('downloader.done') : state.t('downloader.download'),
+                  label: state.downloaded
+                      ? state.t('downloader.done')
+                      : state.t('downloader.download'),
                   busy: state.downloading,
                   onTap: state.runDownload,
                 ),

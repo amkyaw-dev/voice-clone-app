@@ -27,7 +27,8 @@ class ModelPackSpec {
   final String repo;
   final List<ModelFileSpec> files;
 
-  int get totalBytes => files.fold<int>(0, (int a, ModelFileSpec f) => a + f.bytes);
+  int get totalBytes =>
+      files.fold<int>(0, (int a, ModelFileSpec f) => a + f.bytes);
 }
 
 const Map<String, ModelPackSpec> kModelPackSpecs = <String, ModelPackSpec>{

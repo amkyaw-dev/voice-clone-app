@@ -53,7 +53,8 @@ class AuthService {
   static Future<AuthConfig> loadConfig() async {
     try {
       final http.Response res = await http
-          .get(Uri.parse('${DlpService.base}/api/auth/config?key=${DlpService.key}'))
+          .get(Uri.parse(
+              '${DlpService.base}/api/auth/config?key=${DlpService.key}'))
           .timeout(const Duration(seconds: 20));
       final Map<String, dynamic> body =
           (jsonDecode(res.body) as Map).cast<String, dynamic>();

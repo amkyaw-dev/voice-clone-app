@@ -35,8 +35,18 @@ class PickedMedia {
 class MediaPicker {
   const MediaPicker._();
 
-  static const Map<MediaKind, List<String>> _extensions = <MediaKind, List<String>>{
-    MediaKind.audio: <String>['mp3', 'wav', 'm4a', 'aac', 'ogg', 'flac', 'opus', 'amr'],
+  static const Map<MediaKind, List<String>> _extensions =
+      <MediaKind, List<String>>{
+    MediaKind.audio: <String>[
+      'mp3',
+      'wav',
+      'm4a',
+      'aac',
+      'ogg',
+      'flac',
+      'opus',
+      'amr'
+    ],
     MediaKind.video: <String>['mp4', 'mov', 'mkv', 'webm', 'avi', 'm4v', '3gp'],
     MediaKind.subtitles: <String>['srt', 'vtt', 'txt'],
     MediaKind.text: <String>['txt', 'md', 'srt', 'vtt'],

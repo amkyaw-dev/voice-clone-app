@@ -7,7 +7,6 @@ import '../state.dart';
 import '../theme.dart';
 import '../widgets/ant_background.dart';
 import '../widgets/animated_bottom_nav.dart';
-import '../widgets/ant_mark.dart';
 
 /// TikTok verification gate: follow @amkyaw.dev1, paste a post link from
 /// @amkyaw.dev, then the worker checks the Post ID and the post's author.
@@ -23,7 +22,8 @@ class AuthPage extends StatefulWidget {
   State<AuthPage> createState() => _AuthPageState();
 }
 
-class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin {
+class _AuthPageState extends State<AuthPage>
+    with SingleTickerProviderStateMixin {
   final TextEditingController _link = TextEditingController();
   late final AnimationController _thanks = AnimationController(
     vsync: this,
@@ -54,14 +54,16 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     bool opened = false;
     try {
-      opened = await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
+      opened = await launchUrl(Uri.parse(link),
+          mode: LaunchMode.externalApplication);
     } catch (_) {
       opened = false;
     }
     if (opened) return;
     await Clipboard.setData(ClipboardData(text: link));
     messenger.showSnackBar(
-      const SnackBar(content: Text('TikTok မဖွင့်နိုင်ပါ — link ကို copy လုပ်ပြီးပါပြီ')),
+      const SnackBar(
+          content: Text('TikTok မဖွင့်နိုင်ပါ — link ကို copy လုပ်ပြီးပါပြီ')),
     );
   }
 
@@ -99,7 +101,8 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
     return Scaffold(
       body: Stack(
         children: [
-          const Positioned.fill(child: IgnorePointer(child: AntBackground(count: 5))),
+          const Positioned.fill(
+              child: IgnorePointer(child: AntBackground(count: 5))),
           Center(
             child: SizedBox(
               width: 430,
@@ -143,14 +146,16 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
                 ),
               ],
             ),
-            child: const AntMark(color: Colors.white, size: 46),
+            child: ClipOval(
+                child: Image.asset('assets/app_icon.png', fit: BoxFit.cover)),
           ),
         ),
         const SizedBox(height: 18),
         Text(
           'Auth',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: C.text),
+          style: TextStyle(
+              fontSize: 30, fontWeight: FontWeight.w700, color: C.text),
         ),
         const SizedBox(height: 8),
         Text(
@@ -173,8 +178,10 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
         const SizedBox(height: 14),
         _StepCard(
           index: 2,
-          title: 'Paste a post link from @${AuthService.postAccount} (Admin ACC)',
-          hint: 'TikTok app ထဲက @${AuthService.postAccount} ရဲ့ post link ကို ဒီအောက်မှာ ထည့်ပါ။',
+          title:
+              'Paste a post link from @${AuthService.postAccount} (Admin ACC)',
+          hint:
+              'TikTok app ထဲက @${AuthService.postAccount} ရဲ့ post link ကို ဒီအောက်မှာ ထည့်ပါ။',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -196,16 +203,19 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
                         keyboardType: TextInputType.url,
                         style: const TextStyle(fontSize: 13.5),
                         decoration: InputDecoration(
-                          hintText: 'https://www.tiktok.com/@${AuthService.postAccount}/video/…',
+                          hintText:
+                              'https://www.tiktok.com/@${AuthService.postAccount}/video/…',
                           hintStyle: TextStyle(fontSize: 12.5, color: C.muted),
                           filled: false,
                           border: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                          contentPadding:
+                              const EdgeInsets.symmetric(vertical: 14),
                         ),
                       ),
                     ),
                     IconButton(
-                      icon: Icon(Icons.content_paste_rounded, size: 18, color: C.muted),
+                      icon: Icon(Icons.content_paste_rounded,
+                          size: 18, color: C.muted),
                       tooltip: 'Paste',
                       onPressed: _paste,
                     ),
@@ -216,7 +226,9 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
               Row(
                 children: [
                   Icon(
-                    postId == null ? Icons.tag_rounded : Icons.check_circle_rounded,
+                    postId == null
+                        ? Icons.tag_rounded
+                        : Icons.check_circle_rounded,
                     size: 16,
                     color: postId == null ? C.muted : AnimatedBottomNav.accent,
                   ),
@@ -232,7 +244,8 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12,
-                        color: postId == null ? C.muted : AnimatedBottomNav.accent,
+                        color:
+                            postId == null ? C.muted : AnimatedBottomNav.accent,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -246,12 +259,14 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
           const SizedBox(height: 12),
           Row(
             children: [
-              const Icon(Icons.error_outline_rounded, size: 16, color: Color(0xFFFF6B6B)),
+              const Icon(Icons.error_outline_rounded,
+                  size: 16, color: Color(0xFFFF6B6B)),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   _error!,
-                  style: const TextStyle(fontSize: 12.5, color: Color(0xFFFF6B6B)),
+                  style:
+                      const TextStyle(fontSize: 12.5, color: Color(0xFFFF6B6B)),
                 ),
               ),
             ],
@@ -305,7 +320,8 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
                   ),
                 ],
               ),
-              child: const AntMark(color: Colors.white, size: 52),
+              child: ClipOval(
+                  child: Image.asset('assets/app_icon.png', fit: BoxFit.cover)),
             ),
           ),
         ),
@@ -313,11 +329,16 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
         FadeTransition(
           opacity: fade,
           child: SlideTransition(
-            position: Tween<Offset>(begin: const Offset(0, 0.35), end: Offset.zero)
-                .animate(fade),
+            position:
+                Tween<Offset>(begin: const Offset(0, 0.35), end: Offset.zero)
+                    .animate(fade),
             child: ShaderMask(
               shaderCallback: (Rect bounds) => const LinearGradient(
-                colors: <Color>[Color(0xFFB4FF39), Color(0xFF4EE6A1), Color(0xFF0A84FF)],
+                colors: <Color>[
+                  Color(0xFFB4FF39),
+                  Color(0xFF4EE6A1),
+                  Color(0xFF0A84FF)
+                ],
               ).createShader(bounds),
               blendMode: BlendMode.srcIn,
               child: const Text(
@@ -340,7 +361,8 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
               Text(
                 'Verify အောင်မြင်ပါတယ် 🎉',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.text),
+                style: TextStyle(
+                    fontSize: 15, fontWeight: FontWeight.w600, color: C.text),
               ),
               const SizedBox(height: 6),
               Text(
@@ -355,8 +377,9 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
         FadeTransition(
           opacity: slide,
           child: SlideTransition(
-            position: Tween<Offset>(begin: const Offset(0, 0.6), end: Offset.zero)
-                .animate(slide),
+            position:
+                Tween<Offset>(begin: const Offset(0, 0.6), end: Offset.zero)
+                    .animate(slide),
             child: PillButton(
               label: 'Login',
               icon: Icons.login_rounded,
@@ -436,7 +459,8 @@ class _StepCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       hint,
-                      style: TextStyle(fontSize: 11.5, color: C.muted, height: 1.4),
+                      style: TextStyle(
+                          fontSize: 11.5, color: C.muted, height: 1.4),
                     ),
                   ],
                 ),

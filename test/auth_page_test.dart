@@ -22,7 +22,8 @@ void main() {
           'https://www.tiktok.com/@amkyaw.dev/video/7312345678901234567'),
       '7312345678901234567',
     );
-    expect(AuthService.postIdFromLink('https://www.tiktok.com/t/ZTabc/'), isNull);
+    expect(
+        AuthService.postIdFromLink('https://www.tiktok.com/t/ZTabc/'), isNull);
     expect(AuthService.postIdFromLink('7312345678901234567'),
         '7312345678901234567');
     expect(AuthService.postIdFromLink('hello'), isNull);
@@ -66,7 +67,8 @@ void main() {
 
     await tester.tap(find.text('Continue'));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(asked, isNull, reason: 'Continue stays disabled until a link is pasted');
+    expect(asked, isNull,
+        reason: 'Continue stays disabled until a link is pasted');
 
     await tester.enterText(
       find.byType(TextField),
