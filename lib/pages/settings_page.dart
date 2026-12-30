@@ -55,21 +55,6 @@ class SettingsPage extends StatelessWidget {
                 onTap: () => _openModels(context, state, null),
               ),
               _NavRow(
-                icon: Icons.graphic_eq_rounded,
-                title: state.t('settings.nara'),
-                onTap: () => _openModels(context, state, 'Nara Mini v1'),
-              ),
-              _NavRow(
-                icon: Icons.record_voice_over_rounded,
-                title: state.t('settings.myanmarTts'),
-                onTap: () => _openModels(context, state, 'Myanmar TTS'),
-              ),
-              _NavRow(
-                icon: Icons.mic_none_rounded,
-                title: state.t('settings.cloneSystem'),
-                onTap: () => _openModels(context, state, 'Voice Clone'),
-              ),
-              _NavRow(
                 icon: Icons.palette_outlined,
                 title: state.t('settings.uiDesign'),
                 onTap: () => _open(context, state.t('settings.uiDesign'),
@@ -81,16 +66,6 @@ class SettingsPage extends StatelessWidget {
               ),
               const SizedBox(height: 18),
               _SectionTitle(state.t('settings.admin')),
-              _NavRow(
-                icon: Icons.info_outline_rounded,
-                title: state.t('settings.appAbout'),
-                onTap: () => _open(context, state.t('settings.appAbout'),
-                    'ANT Studio App — Myanmar voice studio.\n\n'
-                    'TTS: Nara Mini v1 · Myanmar TTS\n'
-                    'Voice Clone: OpenVoice\n'
-                    'Video Downloader · HTML to MP4\n\n'
-                    'Version 1.0.0'),
-              ),
               const _InfoRow(icon: Icons.person_outline_rounded, title: 'Aung Myo Kyaw'),
               const _InfoRow(icon: Icons.business_center_outlined, title: 'AmkyawDev'),
               _CopyRow(
