@@ -12,6 +12,7 @@ import 'pages/tts_page.dart';
 import 'services/prefs.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'tutorial.dart';
 import 'widgets/ant_background.dart';
 
 Future<void> main() async {
@@ -40,6 +41,7 @@ class _StudioAppState extends State<StudioApp> with WidgetsBindingObserver {
   /// Mirrors [StudioState.grayMode] so only the theme (MaterialApp) rebuilds
   /// when Black / Gray is switched; the pages repaint from the same frame.
   final ValueNotifier<bool> _gray = ValueNotifier<bool>(false);
+  bool _tutorialHandled = false;
   late final PageController _pages;
   int _shownTab = 0;
 
@@ -65,6 +67,16 @@ class _StudioAppState extends State<StudioApp> with WidgetsBindingObserver {
       _state.microphoneGranted = true;
       _state.onboarded = true;
       _state.authed = false;
+    } else if (screen == 'tutorial') {
+      // Deep link: jump past the gate and replay the first-run walkthrough.
+      _state.permissionsDone = true;
+      _state.notificationsGranted = true;
+      _state.storageGranted = true;
+      _state.microphoneGranted = true;
+      _state.onboarded = true;
+      _state.authed = true;
+      _state.tutorialDone = false;
+      _state.tutorialActive = true;
     } else if (tab != null) {
       // Deep links are a demo aid: they jump straight past the gate.
       _state.permissionsDone = true;
@@ -97,6 +109,14 @@ class _StudioAppState extends State<StudioApp> with WidgetsBindingObserver {
 
   void _onStateChanged() {
     if (_gray.value != _state.grayMode) _gray.value = _state.grayMode;
+    if (_state.authed &&
+        _state.permissionsDone &&
+        !_state.tutorialDone &&
+        !_state.tutorialActive &&
+        !_tutorialHandled) {
+      _tutorialHandled = true;
+      _state.startTutorial();
+    }
     if (_state.tab == _shownTab) return;
     _shownTab = _state.tab;
     if (_pages.hasClients) {
@@ -123,49 +143,62 @@ class _StudioAppState extends State<StudioApp> with WidgetsBindingObserver {
     return ValueListenableBuilder<bool>(
       valueListenable: _gray,
       builder: (BuildContext context, bool gray, Widget? _) => MaterialApp(
-      title: 'ANT Studio App',
-      debugShowCheckedModeBanner: false,
-      theme: studioTheme(gray: gray),
-      home: AnimatedBuilder(
-        animation: _state,
-        builder: (context, _) {
-          if (!_state.onboarded) return OnboardingPage(state: _state);
-          if (!_state.permissionsDone) return PermissionGatePage(state: _state);
-          if (!_state.authed) return AuthPage(state: _state);
-          if (_state.settingsAsRoot) {
-            return _PhoneShell(child: SettingsPage(state: _state));
-          }
-          return _PhoneShell(
-            child: Scaffold(
-              body: Stack(
+        title: 'ANT Studio App',
+        debugShowCheckedModeBanner: false,
+        theme: studioTheme(gray: gray),
+        home: AnimatedBuilder(
+          animation: _state,
+          builder: (context, _) {
+            if (!_state.onboarded) return OnboardingPage(state: _state);
+            if (!_state.permissionsDone)
+              return PermissionGatePage(state: _state);
+            if (!_state.authed) return AuthPage(state: _state);
+            if (_state.settingsAsRoot) {
+              return _PhoneShell(child: SettingsPage(state: _state));
+            }
+            return _PhoneShell(
+              child: Stack(
                 children: [
-                  const Positioned.fill(
-                    child: IgnorePointer(child: AntBackground()),
-                  ),
-                  SafeArea(
-                    bottom: false,
-                    child: PageView(
-                  controller: _pages,
-                  physics: const NeverScrollableScrollPhysics(),
-                  children: [
-                    HomePage(state: _state),
-                    DownloaderPage(state: _state),
-                    TtsPage(state: _state),
-                    ClonePage(state: _state),
-                    MorePage(state: _state),
-                  ],
-                ),
-              ),
+                  _homeShell(),
+                  if (_state.tutorialActive) TutorialOverlay(state: _state),
                 ],
               ),
-              bottomNavigationBar: SafeArea(
-                top: false,
-                child: StudioBottomNav(index: _state.tab, onChanged: _state.go),
-              ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
+    );
+  }
+
+  Widget _homeShell() {
+    return Scaffold(
+      body: Stack(
+        children: [
+          const Positioned.fill(
+            child: IgnorePointer(child: AntBackground()),
+          ),
+          SafeArea(
+            bottom: false,
+            child: PageView(
+              controller: _pages,
+              physics: const NeverScrollableScrollPhysics(),
+              children: [
+                HomePage(state: _state),
+                DownloaderPage(state: _state),
+                TtsPage(state: _state),
+                ClonePage(state: _state),
+                MorePage(state: _state),
+              ],
+            ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: KeyedSubtree(
+          key: TutorialKeys.bottomNav,
+          child: StudioBottomNav(index: _state.tab, onChanged: _state.go),
+        ),
       ),
     );
   }
