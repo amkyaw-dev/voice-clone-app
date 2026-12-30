@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../services/pronunciation.dart';
@@ -188,6 +189,15 @@ class _TtsPageState extends State<TtsPage> {
             ],
           ),
         ),
+        if (kIsWeb)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Text(
+              'Web မှာ browser အသံသာ ထွက်သည်။ Nara Mini v1 (ONNX) အသံကို '
+              'Android APK မှာ စမ်းပါ။',
+              style: TextStyle(fontSize: 11, color: C.muted, height: 1.5),
+            ),
+          ),
         const SizedBox(height: 14),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -418,23 +428,46 @@ class _TtsPageState extends State<TtsPage> {
         if (state.ttsNeedsModel)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            ModelsPage(state: state, engine: 'Nara Mini v1'),
+            child: Builder(builder: (BuildContext context) {
+              final ModelPack? pack = state.voiceModelPack;
+              final bool busy = pack?.downloading ?? false;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FilledButton.icon(
+                    onPressed: busy || pack == null
+                        ? null
+                        : () => state.downloadVoiceModel(),
+                    icon: busy
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.download_rounded, size: 18),
+                    label: Text(
+                      busy
+                          ? '${(pack!.progress * 100).round()}% Download လုပ်နေသည်…'
+                          : 'Model မထည့်ရသေးပါ — Download လုပ်ရန်',
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                  ),
+                  if (!busy)
+                    TextButton(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              ModelsPage(state: state, engine: 'Nara Mini v1'),
+                        ),
+                      ),
+                      child: Text(
+                        'Models ကို ဖွင့်ရန်',
+                        style: TextStyle(fontSize: 12, color: C.muted),
                       ),
                     ),
-                    icon: const Icon(Icons.download_rounded, size: 18),
-                    label: const Text('Model မထည့်ရသေးပါ — Download လုပ်ရန်',
-                        style: TextStyle(fontSize: 13)),
-                  ),
-                ),
-              ],
-            ),
+                ],
+              );
+            }),
           ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),

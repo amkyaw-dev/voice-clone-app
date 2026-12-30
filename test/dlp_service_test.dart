@@ -67,4 +67,18 @@ void main() {
     expect(info.duration, 213);
     expect(info.hasMedia, isTrue);
   });
+
+  test('reads the video id out of every YouTube link shape', () {
+    expect(DlpService.youtubeId('https://www.youtube.com/watch?v=dQw4w9WgXcQ'),
+        'dQw4w9WgXcQ');
+    expect(DlpService.youtubeId('https://youtu.be/dQw4w9WgXcQ?t=12'),
+        'dQw4w9WgXcQ');
+    expect(DlpService.youtubeId('https://www.youtube.com/shorts/dQw4w9WgXcQ'),
+        'dQw4w9WgXcQ');
+    expect(DlpService.youtubeId('https://vm.tiktok.com/abc/'), isNull);
+  });
+
+  test('non-YouTube links never ask YouTube for a stream', () async {
+    expect(await DlpService.youtubeUrl('https://vm.tiktok.com/abc/'), isNull);
+  });
 }

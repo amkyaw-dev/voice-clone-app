@@ -61,7 +61,8 @@ class TtsModel {
 const List<TtsModel> kTtsModels = [
   TtsModel('Nara Mini v1', 'Kokoro ONNX · Apache 2.0',
       ['Shoon', 'Thazin', 'Ko Banyar', 'Htet Myat']),
-  TtsModel('Myanmar TTS', 'StableTTS · CC0',
+  // Myanmar TTS voices run on the Nara Mini v1 engine (see tts_service_io).
+  TtsModel('Myanmar TTS', 'Myanmar voices · Nara engine',
       ['Pa Pa', 'Oo Chit', 'Pan Pan']),
 ];
 
@@ -70,25 +71,25 @@ final List<ModelPack> kModelPacks = [
       id: 'nara_shoon',
       engineId: 'Nara Mini v1',
       title: 'Nara Mini v1 · Shoon',
-      subtitle: 'Myanmar + English voice (ONNX)',
+      subtitle: 'Myanmar + English (ONNX) · Pa Pa / Shoon',
       sizeLabel: '190 MB'),
   ModelPack(
       id: 'nara_thazin',
       engineId: 'Nara Mini v1',
       title: 'Nara Mini v1 · Thazin',
-      subtitle: 'Myanmar + English voice (ONNX)',
+      subtitle: 'Myanmar + English (ONNX) · Oo Chit / Thazin',
       sizeLabel: '190 MB'),
   ModelPack(
       id: 'nara_ko_banyar',
       engineId: 'Nara Mini v1',
       title: 'Nara Mini v1 · Ko Banyar',
-      subtitle: 'Myanmar + English voice (ONNX)',
+      subtitle: 'Myanmar + English (ONNX) · Pan Pan / Ko Banyar',
       sizeLabel: '190 MB'),
   ModelPack(
       id: 'nara_htet_myat',
       engineId: 'Nara Mini v1',
       title: 'Nara Mini v1 · Htet Myat',
-      subtitle: 'Myanmar + English voice (ONNX)',
+      subtitle: 'Myanmar + English (ONNX) · Htet Myat',
       sizeLabel: '190 MB'),
   ModelPack(
       id: 'openvoice',
@@ -1186,5 +1187,48 @@ class StudioState extends ChangeNotifier {
     pack.installed = false;
     pack.error = null;
     notifyListeners();
+  }
+
+  /// The downloadable Nara pack that backs the selected TTS voice.
+  ModelPack? get voiceModelPack {
+    final String? id = kVoicePackIds[ttsVoice];
+    if (id == null) return null;
+    for (final ModelPack pack in kModelPacks) {
+      if (pack.id == id) return pack;
+    }
+    return null;
+  }
+
+  /// One-tap install of the model behind the selected TTS voice.
+  Future<void> downloadVoiceModel() async {
+    final ModelPack? pack = voiceModelPack;
+    if (pack == null || pack.downloading) return;
+    await downloadPack(pack);
+    if (pack.installed) {
+      ttsNeedsModel = false;
+      ttsError = null;
+      notifyListeners();
+    }
+  }
+
+  /// The pack still blocking the clone flow: OpenVoice first, then the voice.
+  ModelPack? get cloneModelPack {
+    for (final ModelPack pack in kModelPacks) {
+      if (pack.id == 'openvoice' && !pack.installed) return pack;
+    }
+    final ModelPack? voice = voiceModelPack;
+    return voice != null && !voice.installed ? voice : null;
+  }
+
+  /// One-tap install of whatever the voice clone flow is missing.
+  Future<void> downloadCloneModel() async {
+    final ModelPack? pack = cloneModelPack;
+    if (pack == null || pack.downloading) return;
+    await downloadPack(pack);
+    if (pack.installed) {
+      cloneNeedsModel = cloneModelPack != null;
+      if (!cloneNeedsModel) cloneError = null;
+      notifyListeners();
+    }
   }
 }

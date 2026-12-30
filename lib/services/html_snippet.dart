@@ -56,7 +56,8 @@ const Set<String> _blockTags = <String>{
 /// Token list: each element is either a text run or a `<tag ...>` string.
 List<String> _tokenize(String html) {
   final List<String> tokens = <String>[];
-  final RegExp scan = RegExp(r'<(/?[a-zA-Z][a-zA-Z0-9]*)([^>]*)>');
+  final RegExp scan =
+      RegExp(r'<!--[\s\S]*?-->|<![^>]*>|</?[a-zA-Z][a-zA-Z0-9]*[^>]*>');
   int last = 0;
   for (final RegExpMatch m in scan.allMatches(html)) {
     if (m.start > last) tokens.add(html.substring(last, m.start));
@@ -115,6 +116,9 @@ List<HtmlParagraph> parseHtmlToParagraphs(
         if (closing && tag == skipTag) skipUntilClose = false;
         continue;
       }
+      // Document wrappers carry no styling; treat them as transparent so a
+      // full `<html><body>…</body></html>` file parses like its inner markup.
+      if (tag == 'html' || tag == 'body') continue;
       if (!closing && (tag == 'script' || tag == 'style' || tag == 'head' ||
           tag == 'meta' || tag == 'title' || tag == 'template')) {
         skipUntilClose = true;
@@ -212,7 +216,8 @@ List<HtmlParagraph> parseHtmlToParagraphs(
           next = top;
       }
       if (closing) {
-        stack.removeAt(stack.length - 1);
+        // A closing tag with nothing open must not pop the base frame.
+        if (stack.length > 1) stack.removeAt(stack.length - 1);
       } else {
         stack.add(next);
       }

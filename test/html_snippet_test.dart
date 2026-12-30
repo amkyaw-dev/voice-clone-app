@@ -72,4 +72,26 @@ void main() {
     final List<HtmlParagraph> ps = parseHtmlToParagraphs('');
     expect(ps.single.spans.single, isA<TextSpan>());
   });
+
+  test('a full html document renders its body text', () {
+    final List<HtmlParagraph> ps = parseHtmlToParagraphs(
+        '<!DOCTYPE html><html><head><title>t</title>'
+        '<style>h1{color:red}</style></head>'
+        '<body><h1>Hello Preview</h1><p>Second line</p></body></html>');
+    final String all = ps
+        .map((HtmlParagraph p) =>
+            p.spans.map(_text).join())
+        .join('|');
+    expect(all, contains('Hello Preview'));
+    expect(all, contains('Second line'));
+    expect(all, isNot(contains('DOCTYPE')));
+    expect(all, isNot(contains('color:red')));
+  });
+
+  test('stray closing tags do not empty the inline stack', () {
+    final List<HtmlParagraph> ps =
+        parseHtmlToParagraphs('</span></b></div><p>still here</p></body>');
+    expect(ps, isNotEmpty);
+    expect(_text(ps.first.spans.first), 'still here');
+  });
 }

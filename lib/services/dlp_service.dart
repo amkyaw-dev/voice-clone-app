@@ -203,18 +203,126 @@ class DlpService {
     }
   }
 
-  /// Downloads [link] through the worker (the Telegram bot side) and reports
-  /// progress in 0..1. The phone never runs yt-dlp itself.
+  /// Downloads [link] into the app's output folder and reports progress in
+  /// 0..1. YouTube is resolved on the phone (YouTube blocks the worker's IP);
+  /// TikTok and the bot inbox stream from the worker.
   static Future<String> download(
     String link, {
     required String fileName,
     String? quality,
     bool audio = false,
     void Function(double progress)? onProgress,
-  }) =>
-      dlpDownload(
-        downloadUrl(link, quality: quality, audio: audio),
-        fileName: fileName,
-        onProgress: onProgress,
-      );
+  }) async {
+    // YouTube refuses to hand media URLs to the worker's datacenter IP, so
+    // the phone asks YouTube itself and streams the result directly.
+    final String? direct =
+        await youtubeUrl(link, quality: quality, audio: audio);
+    return dlpDownload(
+      direct ?? downloadUrl(link, quality: quality, audio: audio),
+      fileName: fileName,
+      onProgress: onProgress,
+    );
+  }
+
+  static const String _ytUa =
+      'com.google.android.apps.youtube.vr.oculus/1.60.19 '
+      '(Linux; U; Android 12; en_US; Quest 3; Build/SQ3A.220605.009.A1) gzip';
+
+  static const Map<String, dynamic> _ytClient = <String, dynamic>{
+    'clientName': 'ANDROID_VR',
+    'clientVersion': '1.60.19',
+    'deviceMake': 'Oculus',
+    'deviceModel': 'Quest 3',
+    'androidSdkVersion': 32,
+    'osName': 'Android',
+    'osVersion': '12',
+    'hl': 'en',
+    'gl': 'US',
+  };
+
+  /// The 11-character video id of a YouTube link, or null for other links.
+  static String? youtubeId(String link) {
+    final RegExpMatch? m = RegExp(
+      r'(?:v=|/shorts/|/live/|/embed/|youtu\.be/)([\w-]{11})',
+    ).firstMatch(link);
+    return m?.group(1);
+  }
+
+  /// Resolves a direct media URL for a YouTube link on the phone. The
+  /// ANDROID_VR player client still returns progressive URLs without a PO
+  /// token. Returns null when the link is not YouTube or nothing resolved.
+  static Future<String?> youtubeUrl(
+    String link, {
+    String? quality,
+    bool audio = false,
+  }) async {
+    final String? id = youtubeId(link);
+    if (id == null) return null;
+    try {
+      final http.Response res = await http
+          .post(
+            Uri.parse('https://www.youtube.com/youtubei/v1/player'),
+            headers: const <String, String>{
+              'content-type': 'application/json',
+              'user-agent': _ytUa,
+            },
+            body: jsonEncode(<String, dynamic>{
+              'context': <String, dynamic>{'client': _ytClient},
+              'videoId': id,
+              'contentCheckOk': true,
+              'racyCheckOk': true,
+            }),
+          )
+          .timeout(const Duration(seconds: 30));
+      if (res.statusCode != 200) return null;
+      final Map<String, dynamic> body =
+          (jsonDecode(res.body) as Map).cast<String, dynamic>();
+      final Map<String, dynamic> streaming =
+          ((body['streamingData'] as Map?) ?? <String, dynamic>{})
+              .cast<String, dynamic>();
+      List<Map<String, dynamic>> entries(String key) =>
+          ((streaming[key] as List<dynamic>?) ?? <dynamic>[])
+              .cast<Map<String, dynamic>>()
+              .where((Map<String, dynamic> m) =>
+                  '${m['url'] ?? ''}'.isNotEmpty)
+              .toList();
+      if (audio) {
+        final List<Map<String, dynamic>> clips = entries('adaptiveFormats')
+            .where((Map<String, dynamic> m) =>
+                '${m['mimeType'] ?? ''}'.startsWith('audio/'))
+            .toList();
+        // Prefer m4a (it converts to MP3 cleanly) then the highest bitrate.
+        clips.sort((Map<String, dynamic> a, Map<String, dynamic> b) {
+          final int ma = '${a['mimeType']}'.contains('audio/mp4') ? 1 : 0;
+          final int mb = '${b['mimeType']}'.contains('audio/mp4') ? 1 : 0;
+          return mb.compareTo(ma) != 0
+              ? mb.compareTo(ma)
+              : ((b['bitrate'] as num?) ?? 0)
+                  .compareTo((a['bitrate'] as num?) ?? 0);
+        });
+        return clips.isEmpty ? null : '${clips.first['url']}';
+      }
+      final List<Map<String, dynamic>> videos = entries('formats')
+          .where((Map<String, dynamic> m) =>
+              '${m['mimeType'] ?? ''}'.startsWith('video/'))
+          .toList();
+      if (videos.isEmpty) return null;
+      final int wanted =
+          int.tryParse('${quality ?? ''}'.replaceAll(RegExp(r'\D'), '')) ?? 0;
+      if (wanted > 0) {
+        videos.sort((Map<String, dynamic> a, Map<String, dynamic> b) {
+          final int da = (((a['height'] as num?) ?? 0) - wanted).abs().toInt();
+          final int db = (((b['height'] as num?) ?? 0) - wanted).abs().toInt();
+          return da.compareTo(db);
+        });
+      } else {
+        videos.sort((Map<String, dynamic> a, Map<String, dynamic> b) =>
+            ((b['height'] as num?) ?? 0)
+                .compareTo((a['height'] as num?) ?? 0));
+      }
+      return '${videos.first['url']}';
+    } catch (_) {
+      return null;
+    }
+  }
 }

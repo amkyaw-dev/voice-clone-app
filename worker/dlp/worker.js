@@ -128,8 +128,25 @@ function parseTikTokScope(rawJson) {
   if (!item || !video) return null;
   const id = `${item.id || ''}`;
   if (!/^\d{6,}$/.test(id)) return null;
-  // TikTok's own CDN links are bound to the fetching IP, so serve tikwm's copy
-  // (deterministic per video id, redirects to a publicly fetchable CDN URL).
+  // Prefer the page's own CDN links, then the tikwm mirror as a fallback.
+  // Only URLs that come back alive (mediaProbe in resolveTikTok) are kept,
+  // so a stale 400/404 from one upstream never reaches the app.
+  const candidates = [];
+  const addUrl = (u, label) => {
+    if (typeof u === 'object' && u) u = u.url;
+    if (typeof u !== 'string' || !u.startsWith('http')) return;
+    candidates.push({
+      label,
+      url: u,
+      size: 0,
+      mime: u.includes('/audio/') ? 'audio/mpeg' : 'video/mp4',
+    });
+  };
+  for (const key of ['downloadAddr', 'playAddr', 'playAddrH264', 'playAddrH265']) {
+    addUrl(video[key], key);
+  }
+  addUrl(`https://www.tikwm.com/video/media/hdplay/${id}.mp4`, 'HD (mirror)');
+  addUrl(`https://www.tikwm.com/video/media/play/${id}.mp4`, 'SD (mirror)');
   return {
     platform: 'tiktok',
     source: 'page',
@@ -139,11 +156,7 @@ function parseTikTokScope(rawJson) {
     authorId: item.author?.uniqueId || '',
     duration: video.duration || 0,
     cover: video.cover || video.originCover || '',
-    media: [
-      { label: 'HD', url: `https://www.tikwm.com/video/media/hdplay/${id}.mp4`, size: 0, mime: 'video/mp4' },
-      { label: 'SD', url: `https://www.tikwm.com/video/media/play/${id}.mp4`, size: 0, mime: 'video/mp4' },
-      { label: 'Audio', url: `https://www.tikwm.com/video/media/music/${id}.mp3`, size: 0, mime: 'audio/mpeg' },
-    ],
+    media: candidates,
   };
 }
 
@@ -177,12 +190,44 @@ async function scrapeEmbed(link) {
   return parseTikTokScope(info[1]);
 }
 
+/** Cheap liveness probe: a 1-byte range GET, stopped after the headers.
+ *  TikTok signed CDN URLs and tikwm's /video/media/ mirrors can turn 404
+ *  minutes after resolution, so resolveLink must not hand them downstream. */
+async function mediaProbe(url) {
+  try {
+    const res = await fetch(url, {
+      redirect: 'follow',
+      headers: {
+        'user-agent': MOBILE_UA,
+        referer: 'https://www.tikwm.com/',
+        range: 'bytes=0-0',
+        accept: '*/*',
+      },
+    });
+    if (res.body) await res.body.cancel();
+    return res.ok || res.status === 206;
+  } catch {
+    return false;
+  }
+}
+
+/** Drops dead URLs from the list, returning only what actually fetches. */
+async function liveMedia(media) {
+  const list = media || [];
+  for (let i = 0; i < Math.min(list.length, 4); i++) {
+    if (await mediaProbe(list[i].url)) return [list[i], ...list.slice(i + 1)];
+  }
+  return null;
+}
+
 async function resolveTikTok(link) {
   let lastError;
-  for (const resolver of [scrapeTikTok, scrapeEmbed, tikwmTikTok]) {
+  for (const resolver of [tikwmTikTok, scrapeTikTok, scrapeEmbed]) {
     try {
       const info = await resolver(link);
-      if (info && info.media.length) return info;
+      if (!info || !info.media.length) continue;
+      const live = await liveMedia(info.media);
+      if (live) return { ...info, media: live };
     } catch (error) {
       lastError = error;
     }
@@ -190,14 +235,21 @@ async function resolveTikTok(link) {
   throw new Error(lastError?.message || 'TikTok link မှ မရပါ။ link ပြန်စစ်ပါ။');
 }
 
+// YouTube now rejects the old ANDROID client + API key with HTTP 400. The
+// ANDROID_VR client still returns progressive mp4 URLs without a PO token.
 const YT_CLIENT = {
-  clientName: 'ANDROID',
-  clientVersion: '19.09.37',
-  androidSdkVersion: 30,
+  clientName: 'ANDROID_VR',
+  clientVersion: '1.60.19',
+  deviceMake: 'Oculus',
+  deviceModel: 'Quest 3',
+  androidSdkVersion: 32,
+  osName: 'Android',
+  osVersion: '12',
   hl: 'en',
   gl: 'US',
 };
-const YT_KEY = 'AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8';
+const YT_UA =
+  'com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12; en_US; Quest 3; Build/SQ3A.220605.009.A1) gzip';
 
 function youtubeVideoId(link) {
   const match = `${link}`.match(
@@ -209,19 +261,16 @@ function youtubeVideoId(link) {
 /** YouTube player response (InnerTube). Progressive mp4 only: the worker
  *  cannot mux separate video+audio streams, so 360p/720p itags are used. */
 async function youtubePlayer(id) {
-  const res = await fetch(
-    `https://www.youtube.com/youtubei/v1/player?key=${YT_KEY}`,
-    {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'user-agent': MOBILE_UA },
-      body: JSON.stringify({
-        context: { client: YT_CLIENT },
-        videoId: id,
-        contentCheckOk: true,
-        racyCheckOk: true,
-      }),
-    },
-  );
+  const res = await fetch('https://www.youtube.com/youtubei/v1/player', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'user-agent': YT_UA },
+    body: JSON.stringify({
+      context: { client: YT_CLIENT },
+      videoId: id,
+      contentCheckOk: true,
+      racyCheckOk: true,
+    }),
+  });
   if (!res.ok) throw new Error(`YouTube ${res.status}`);
   return res.json();
 }
@@ -340,13 +389,13 @@ async function resolveYouTube(link, env) {
         const thumbs = details.thumbnail?.thumbnails || [];
         if (!cover && thumbs.length) cover = thumbs[thumbs.length - 1].url || '';
       }
-      media = youtubeMediaFromPlayer(player);
+      media = (await liveMedia(youtubeMediaFromPlayer(player))) || [];
     } catch {
       media = [];
     }
     if (!media.length) {
       try {
-        media = await pipedMedia(id, env?.YT_API);
+        media = (await liveMedia(await pipedMedia(id, env?.YT_API))) || [];
       } catch {
         media = [];
       }
@@ -503,7 +552,7 @@ async function telegramWebhook(request, env) {
       createdAt: Date.now(),
     });
 
-    if (info.platform === 'tiktok' && hasMedia) {
+    if (hasMedia) {
       const caption = `🐜 ${info.title}`.slice(0, 900);
       let sent = { ok: false };
       try {
@@ -551,37 +600,68 @@ async function telegramWebhook(request, env) {
 async function fetchMediaBytes(info) {
   let lastError;
   for (const item of info.media) {
-    try {
-      const res = await fetch(item.url, {
-        headers: {
-          'user-agent': MOBILE_UA,
-          referer: 'https://www.tikwm.com/',
-          accept: '*/*',
-        },
-      });
-      if (res.ok) {
-        const buf = await res.arrayBuffer();
-        return {
-          bytes: buf,
-          mime: res.headers.get('content-type') || item.mime || 'video/mp4',
-          size: buf.byteLength,
+    // tikwm mirrors can throttle a plain GET with 400/404 while streaming a
+    // Range GET fine, so retry a few times and fall back to a full range.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const opts = {
+          headers: {
+            'user-agent': MOBILE_UA,
+            referer: 'https://www.tikwm.com/',
+            accept: '*/*',
+          },
         };
+        let res = await fetch(item.url, opts);
+        if (!res.ok && item.url.includes('tikwm.com/video/media/')) {
+          opts.headers.range = 'bytes=0-';
+          res = await fetch(item.url, opts);
+        }
+        if (res.ok) {
+          const buf = await res.arrayBuffer();
+          return {
+            bytes: buf,
+            mime: res.headers.get('content-type') || item.mime || 'video/mp4',
+            size: buf.byteLength,
+          };
+        }
+        lastError = new Error(`upstream ${res.status}`);
+      } catch (error) {
+        lastError = error;
       }
-      lastError = new Error(`upstream ${res.status}`);
-    } catch (error) {
-      lastError = error;
+      if (attempt < 2) {
+        await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+      }
     }
   }
   if (lastError) throw lastError;
   return null;
 }
 
-async function handleDownload(url) {
+/** Puts the requested quality (or the audio-only stream) first. */
+function preferMedia(media, quality, audioOnly) {
+  const list = [...media];
+  if (audioOnly) {
+    const audio = list.find(
+      (m) => m.audio || `${m.mime || ''}`.startsWith('audio/'),
+    );
+    if (audio) return [audio];
+  }
+  const height = Number(`${quality || ''}`.replace(/\D/g, ''));
+  if (height > 0) {
+    list.sort(
+      (a, b) =>
+        Math.abs((a.height || 0) - height) - Math.abs((b.height || 0) - height),
+    );
+  }
+  return list;
+}
+
+async function handleDownload(url, env) {
   const link = (url.searchParams.get('url') || '').trim();
   if (!link) return json({ ok: false, error: 'url required' }, 400);
   let info;
   try {
-    info = await resolveLink(link);
+    info = await resolveLink(link, env);
   } catch (error) {
     return json({ ok: false, error: error.message }, 502);
   }
@@ -592,11 +672,14 @@ async function handleDownload(url) {
         needsApp: true,
         platform: info.platform,
         title: info.title,
-        error: 'video ကို app ထဲက yt-dlp နဲ့ ဆွဲသွင်းပါ',
+        error: 'ဒီ link က ဗီဒီယိုကို မဖွင့်နိုင်ပါ — ထပ်ကြိုးစားပါ သို့မဟုတ် link အသစ်နဲ့ စမ်းပါ။',
       },
       422,
     );
   }
+  const quality = url.searchParams.get('q') || '';
+  const audioOnly = url.searchParams.get('audio') === '1';
+  info = { ...info, media: preferMedia(info.media, quality, audioOnly) };
   let media;
   try {
     media = await fetchMediaBytes(info);
@@ -750,7 +833,7 @@ async function handleAuthVerify(url, env) {
   });
 }
 
-async function handleResolve(url) {
+async function handleResolve(url, env) {
   const link = (url.searchParams.get('url') || '').trim();
   if (!link) return json({ ok: false, error: 'url required' }, 400);
   try {
@@ -831,9 +914,9 @@ export default {
     }
     if (url.pathname === '/api/auth/config') return handleAuthConfig(env);
     if (url.pathname === '/api/auth/verify') return handleAuthVerify(url, env);
-    if (url.pathname === '/api/resolve') return handleResolve(url);
+    if (url.pathname === '/api/resolve') return handleResolve(url, env);
     if (url.pathname === '/api/media') return handleMedia(url);
-    if (url.pathname === '/api/download') return handleDownload(url);
+    if (url.pathname === '/api/download') return handleDownload(url, env);
     if (url.pathname === '/api/inbox') return handleInbox(env);
     if (url.pathname === '/api/inbox/ack') return handleInboxAck(request, env);
     return json({ ok: false, error: 'not found' }, 404);

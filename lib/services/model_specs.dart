@@ -29,7 +29,27 @@ class ModelPackSpec {
 
   int get totalBytes =>
       files.fold<int>(0, (int a, ModelFileSpec f) => a + f.bytes);
+
+  /// Folder inside the pack that holds the weights (`onnx/shoon` for the Nara
+  /// voices); empty when the files sit at the pack root.
+  String get modelSubdir {
+    final String target = files.first.target;
+    final int slash = target.lastIndexOf('/');
+    return slash < 0 ? '' : target.substring(0, slash);
+  }
 }
+
+/// Voice chip name -> downloadable Nara pack id. The "Myanmar TTS" chips
+/// (Pa Pa / Oo Chit / Pan Pan) are served by the closest Nara voices.
+const Map<String, String> kVoicePackIds = <String, String>{
+  'Pa Pa': 'nara_shoon',
+  'Oo Chit': 'nara_thazin',
+  'Pan Pan': 'nara_ko_banyar',
+  'Shoon': 'nara_shoon',
+  'Thazin': 'nara_thazin',
+  'Ko Banyar': 'nara_ko_banyar',
+  'Htet Myat': 'nara_htet_myat',
+};
 
 const Map<String, ModelPackSpec> kModelPackSpecs = <String, ModelPackSpec>{
   'nara_shoon': ModelPackSpec(
@@ -68,18 +88,9 @@ const Map<String, ModelPackSpec> kModelPackSpecs = <String, ModelPackSpec>{
       ModelFileSpec('onnx/htet-myat/voice.json', 46300),
     ],
   ),
-  'myanmar_tts': ModelPackSpec(
-    id: 'myanmar_tts',
-    repo: 'freococo/MyanmarTTS',
-    files: <ModelFileSpec>[
-      ModelFileSpec('model_fp16.pt', 63195406),
-      ModelFileSpec('vocos.pt', 56666508),
-      ModelFileSpec('vocab.txt', 352),
-      ModelFileSpec('config.json', 777),
-      ModelFileSpec('symbols.py', 1421),
-      ModelFileSpec('burmese.py', 1263),
-    ],
-  ),
+  // No 'myanmar_tts' pack: the Myanmar TTS voices run on the Nara Mini v1
+  // ONNX engine (tts_service_io.dart). The old StableTTS .pt weights cannot
+  // run on Android, so they are not downloadable.
   'openvoice': ModelPackSpec(
     id: 'openvoice',
     repo: 'seasonstudio/openvoice_tone_clone_onnx',

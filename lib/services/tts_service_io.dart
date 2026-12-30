@@ -16,19 +16,6 @@ import 'tts_service.dart';
 
 const MethodChannel _system = MethodChannel('amkyaw/system');
 
-/// Voice chip -> downloadable Nara Mini v1 pack id. The Myanmar TTS voice
-/// chips (Pa Pa, Oo Chit, Pan Pan) are backed by the closest Nara voices so
-/// that every picker produces real speech on-device.
-const Map<String, String> _voicePack = <String, String>{
-  'Pa Pa': 'nara_shoon',
-  'Oo Chit': 'nara_thazin',
-  'Pan Pan': 'nara_ko_banyar',
-  'Shoon': 'nara_shoon',
-  'Thazin': 'nara_thazin',
-  'Ko Banyar': 'nara_ko_banyar',
-  'Htet Myat': 'nara_htet_myat',
-};
-
 NaraLexicon? _lexicon;
 en.EnglishPhonemizer? _englishPhonemizer;
 
@@ -48,8 +35,8 @@ Future<String Function(String)> _englishG2P() async {
   final en.EnglishPhonemizer? cached = _englishPhonemizer;
   if (cached != null) return (String latin) => cached(latin).phonemes;
   Future<Uint8List> read(String name) async {
-    final ByteData data = await rootBundle
-        .load('packages/english_phonemizer/data/$name');
+    final ByteData data =
+        await rootBundle.load('assets/english_phonemizer/$name');
     return Uint8List.sublistView(data);
   }
 
@@ -65,19 +52,35 @@ Future<String Function(String)> _englishG2P() async {
   return (String latin) => phonemizer(latin).phonemes;
 }
 
-/// The pack folder when [voice]'s Nara weights are installed, else null.
+/// The folder holding [voice]'s Nara weights (encoder.onnx, decoder.onnx,
+/// voice.json) when installed, else null. Files keep their remote layout, so
+/// the models live one or more folders below the pack root
+/// (`models/nara_shoon/onnx/shoon/`).
 Future<String?> _installedNaraDir(String voice) async {
-  final String? packId = _voicePack[voice];
+  final String? packId = kVoicePackIds[voice];
   if (packId == null) return null;
   final ModelPackSpec? spec = kModelPackSpecs[packId];
   if (spec == null) return null;
   if (!await isModelPackInstalled(spec)) return null;
-  return modelPackPath(spec);
+  final String root = await modelPackPath(spec);
+  final String sub = spec.modelSubdir;
+  return sub.isEmpty ? root : '$root/$sub';
 }
 
-String _missingModelMessage(String voice) =>
-    '$voice (Nara Mini v1) model ကို မထည့်ရသေးပါ။ Models မှာ '
-    'Download လုပ်ပြီးမှ အသံထုတ်ပါ။';
+String _missingModelMessage(String voice) {
+  final String? packId = kVoicePackIds[voice];
+  String model = 'Nara Mini v1';
+  if (packId != null) {
+    final String pretty = packId
+        .replaceFirst('nara_', '')
+        .split('_')
+        .map((String w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1))
+        .join(' ');
+    model = 'Nara Mini v1 · $pretty';
+  }
+  return '$voice (Myanmar TTS) ကို "$model" နဲ့ ဖတ်ပါမယ်။ '
+      '"$model" မထည့်ရသေးပါ — Models မှာ Download လုပ်ပြီးမှ အသံထုတ်ပါ။';
+}
 
 Future<TtsResult> synthesizeSpeech({
   required String text,
@@ -96,7 +99,7 @@ Future<TtsResult> synthesizeSpeech({
     final String Function(String) english = await _englishG2P();
     await naraSynthesizeToFile(
       modelDir: dir,
-      voiceId: _voicePack[voice] ?? voice,
+      voiceId: kVoicePackIds[voice] ?? voice,
       text: spoken,
       lexicon: lex,
       englishG2P: english,
@@ -168,7 +171,7 @@ Future<TtsResult> cloneVoice({
     final String Function(String) english = await _englishG2P();
     await naraSynthesizeToFile(
       modelDir: naraDir,
-      voiceId: _voicePack[voice] ?? voice,
+      voiceId: kVoicePackIds[voice] ?? voice,
       text: spoken,
       lexicon: lex,
       englishG2P: english,

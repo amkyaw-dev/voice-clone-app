@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../state.dart';
@@ -325,6 +326,15 @@ class _ClonePageState extends State<ClonePage> {
             onTap: state.runClone,
           ),
         ),
+        if (kIsWeb)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Text(
+              'Voice clone (OpenVoice ONNX) ကို browser မှာ မရပါ — '
+              'Android APK မှာ စမ်းပါ။',
+              style: TextStyle(fontSize: 11, color: C.muted, height: 1.5),
+            ),
+          ),
         if (state.cloneError != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -333,6 +343,49 @@ class _ClonePageState extends State<ClonePage> {
               style: const TextStyle(
                   fontSize: 12, color: Color(0xFFFF6B6B), height: 1.5),
             ),
+          ),
+        if (state.cloneNeedsModel)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Builder(builder: (BuildContext context) {
+              final ModelPack? pack = state.cloneModelPack;
+              if (pack == null) return const SizedBox.shrink();
+              final bool busy = pack.downloading;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FilledButton.icon(
+                    onPressed:
+                        busy ? null : () => state.downloadCloneModel(),
+                    icon: busy
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.download_rounded, size: 18),
+                    label: Text(
+                      busy
+                          ? '${(pack.progress * 100).round()}% Download လုပ်နေသည်…'
+                          : '${pack.title} — Download လုပ်ရန်',
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => ModelsPage(
+                            state: state, engine: pack.engineId),
+                      ),
+                    ),
+                    child: Text(
+                      'Models ကို ဖွင့်ရန်',
+                      style: TextStyle(fontSize: 12, color: C.muted),
+                    ),
+                  ),
+                ],
+              );
+            }),
           ),
         if (state.cloned && state.clonePath != null) ...[
           const SizedBox(height: 14),

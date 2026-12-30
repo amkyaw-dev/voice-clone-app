@@ -29,8 +29,11 @@ How it works:
 4. ANT Studio App's Downloader → Telegram Bot reads `/api/inbox` and pulls new
    jobs through `/api/download`, then acks them.
 
-YouTube links have no server-side downloader in the worker; the bot stores the
-job and tells the user to pull it in the app, where yt-dlp handles it.
+YouTube links resolve through the InnerTube player endpoint with the
+ANDROID_VR client (the old ANDROID client + API key is rejected with HTTP 400).
+Progressive mp4 URLs from that client are fetchable from the worker's own IP,
+so `/api/download` streams them like TikTok media; the bot also sends them to
+the chat when they fit in the upload limit.
 
 ## Deploy
 

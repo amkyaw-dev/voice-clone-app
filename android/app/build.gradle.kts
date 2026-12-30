@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.amkyawdev.myanmar_voice_studio"
-    compileSdk = 37
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
