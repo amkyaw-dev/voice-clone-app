@@ -14,6 +14,22 @@
     <!-- Voice Clone reference recording -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
+    <!-- Auth page: open tiktok.com profile links in the TikTok app -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" android:host="www.tiktok.com" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" android:host="tiktok.com" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="snssdk1233" />
+        </intent>
+    </queries>
+
     <application
         android:label="ANT Studio App"
         android:extractNativeLibs="true"

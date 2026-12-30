@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../services/auth_service.dart';
 import '../services/dlp_service.dart';
@@ -54,6 +55,22 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     await Clipboard.setData(ClipboardData(text: text));
     messenger.showSnackBar(SnackBar(content: Text('$label copied')));
+  }
+
+  /// Opens the profile in the TikTok app (falls back to copying the link).
+  Future<void> _openTikTok(String link) async {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    bool opened = false;
+    try {
+      opened = await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
+    } catch (_) {
+      opened = false;
+    }
+    if (opened) return;
+    await Clipboard.setData(ClipboardData(text: link));
+    messenger.showSnackBar(
+      const SnackBar(content: Text('TikTok မဖွင့်နိုင်ပါ — link ကို copy လုပ်ပြီးပါပြီ')),
+    );
   }
 
   Future<void> _paste() async {
@@ -157,24 +174,17 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: _OutlineButton(
-                      icon: Icons.copy_rounded,
-                      label: 'Copy profile link',
-                      onTap: () => _copy(AuthService.followLink, 'Profile link'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _OutlineButton(
-                      icon: Icons.people_alt_rounded,
-                      label: 'Copy post link',
-                      onTap: () => _copy(AuthService.postProfileLink, 'Post link'),
-                    ),
-                  ),
-                ],
+              PillButton(
+                label: 'Open TikTok & follow @${AuthService.followAccount}',
+                icon: Icons.open_in_new_rounded,
+                height: 46,
+                onTap: () => _openTikTok(AuthService.followLink),
+              ),
+              const SizedBox(height: 8),
+              _OutlineButton(
+                icon: Icons.copy_rounded,
+                label: 'Link copy လုပ်မယ်',
+                onTap: () => _copy(AuthService.followLink, 'Profile link'),
               ),
               const SizedBox(height: 10),
               _ToggleRow(
@@ -193,6 +203,26 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: _OutlineButton(
+                      icon: Icons.open_in_new_rounded,
+                      label: 'Open @${AuthService.postAccount}',
+                      onTap: () => _openTikTok(AuthService.postProfileLink),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _OutlineButton(
+                      icon: Icons.copy_rounded,
+                      label: 'Link copy',
+                      onTap: () => _copy(AuthService.postProfileLink, 'Post link'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
