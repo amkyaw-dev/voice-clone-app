@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../state.dart';
 import '../theme.dart';
+import '../widgets/ant_background.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key, required this.state});
@@ -16,7 +17,12 @@ class SettingsPage extends StatelessWidget {
         title: Text(state.t('settings.title'),
             style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
       ),
-      body: AnimatedBuilder(
+      body: Stack(
+        children: [
+          const Positioned.fill(
+            child: IgnorePointer(child: AntBackground(count: 6)),
+          ),
+          AnimatedBuilder(
         animation: state,
         builder: (context, _) {
           return ListView(
@@ -110,6 +116,8 @@ class SettingsPage extends StatelessWidget {
           );
         },
       ),
+        ],
+      ),
     );
   }
 
@@ -121,9 +129,17 @@ class SettingsPage extends StatelessWidget {
             backgroundColor: Theme.of(context).scaffoldBackgroundColor,
             title: Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
           ),
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Text(body, style: const TextStyle(fontSize: 14, color: C.muted, height: 1.7)),
+          body: Stack(
+            children: [
+              const Positioned.fill(
+                child: IgnorePointer(child: AntBackground(count: 5)),
+              ),
+              SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: Text(body,
+                    style: const TextStyle(fontSize: 14, color: C.muted, height: 1.7)),
+              ),
+            ],
           ),
         ),
       ),

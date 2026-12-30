@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../state.dart';
 import '../theme.dart';
+import '../widgets/ant_background.dart';
 import 'settings_page.dart';
 
 class MorePage extends StatelessWidget {
@@ -52,9 +53,16 @@ class MorePage extends StatelessWidget {
             backgroundColor: C.bg,
             title: Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
           ),
-          body: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Text(body, style: const TextStyle(color: C.muted, height: 1.6)),
+          body: Stack(
+            children: [
+              const Positioned.fill(
+                child: IgnorePointer(child: AntBackground(count: 5)),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Text(body, style: const TextStyle(color: C.muted, height: 1.6)),
+              ),
+            ],
           ),
         ),
       ),

@@ -10,6 +10,7 @@ import 'pages/settings_page.dart';
 import 'pages/tts_page.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'widgets/ant_background.dart';
 
 void main() => runApp(const StudioApp());
 
@@ -93,9 +94,14 @@ class _StudioAppState extends State<StudioApp> {
           }
           return _PhoneShell(
             child: Scaffold(
-              body: SafeArea(
-                bottom: false,
-                child: PageView(
+              body: Stack(
+                children: [
+                  const Positioned.fill(
+                    child: IgnorePointer(child: AntBackground()),
+                  ),
+                  SafeArea(
+                    bottom: false,
+                    child: PageView(
                   controller: _pages,
                   physics: const NeverScrollableScrollPhysics(),
                   children: [
@@ -106,6 +112,8 @@ class _StudioAppState extends State<StudioApp> {
                     MorePage(state: _state),
                   ],
                 ),
+              ),
+                ],
               ),
               bottomNavigationBar: SafeArea(
                 top: false,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../state.dart';
 import '../theme.dart';
+import '../widgets/ant_background.dart';
 
 class RenderPage extends StatelessWidget {
   const RenderPage({super.key, required this.state});
@@ -21,7 +22,12 @@ class RenderPage extends StatelessWidget {
           ),
         ],
       ),
-      body: ListView(
+      body: Stack(
+        children: [
+          const Positioned.fill(
+            child: IgnorePointer(child: AntBackground(count: 6)),
+          ),
+          ListView(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         children: [
           Container(
@@ -96,6 +102,8 @@ class RenderPage extends StatelessWidget {
             onTap: state.runRender,
           ),
           const SizedBox(height: 12),
+        ],
+      ),
         ],
       ),
     );

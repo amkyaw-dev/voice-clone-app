@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../state.dart';
 import '../theme.dart';
+import '../widgets/ant_background.dart';
 
 /// First screen after install: Notification + Storage must be granted before
 /// the rest of the app unlocks.
@@ -13,7 +14,12 @@ class PermissionGatePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool ready = state.bothPermissionsGranted;
     return Scaffold(
-      body: Center(
+      body: Stack(
+        children: [
+          const Positioned.fill(
+            child: IgnorePointer(child: AntBackground(count: 5)),
+          ),
+          Center(
         child: SizedBox(
           width: 430,
           child: SingleChildScrollView(
@@ -72,6 +78,8 @@ class PermissionGatePage extends StatelessWidget {
             ),
           ),
         ),
+        ),
+        ],
       ),
     );
   }
